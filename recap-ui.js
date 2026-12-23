@@ -63,7 +63,7 @@ function mountRecap({SCREENS,AFTER,A,read,render,go,back,body,icon,button,esc,fm
       `<button data-act="rcPrev" aria-label="Cena anterior">${icon('voltar')}</button>
       ${step===1?'<span>2 de 6</span>':`<button data-act="rcDetails">${labels[step]}</button>`}
       <button data-act="rcNext" aria-label="Próxima cena">${icon('avancar')}</button>`;
-    return `<div class="rc-player" data-scene="${step}" role="region" aria-label="Retrospectiva mensal">
+    return `<div class="rc-player" data-scene="${step}" role="region" aria-label="Retrospectiva mensal"><h1 class="sr-only">Retrospectiva de ${R.title(m.month)}</h1>
       <div class="rc-nav">${names.map((name,i)=>`<button data-act="rcJump" data-i="${i}" aria-label="${i+1}. ${name}"
         ${step===i?'aria-current="step"':''}><span style="width:${i<step || (step===i && paused && !elapsed)?100:0}%"></span></button>`).join('')}
       ${step>0 && step<5 && !reduced.matches?`<button class="rc-play" data-act="rcToggle" aria-label="${paused?'Reproduzir':'Pausar'}">${icon(paused?'iniciar':'pausa',20)}</button>`:''}

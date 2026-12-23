@@ -3,6 +3,7 @@ const {chromium}=require('playwright');
 const {pathToFileURL}=require('node:url');
 const path=require('node:path');
 const assert=require('node:assert/strict');
+const {accessible}=require('./audit.cjs');
 
 async function main() {
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL || 'msedge'});
@@ -19,6 +20,7 @@ async function main() {
     const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('neofit-v1')));
     const profile=()=>page.locator('[data-tab="perfil"]').click();
     const check=async name=>{
+      await accessible(page,name);
       assert.ok(await page.locator('.body').evaluate(b=>b.scrollWidth<=b.clientWidth+1),name);
       if(process.env.NEOFIT_SHOTS)await page.screenshot({path:path.join(process.env.NEOFIT_SHOTS,name+'.png')});
     };

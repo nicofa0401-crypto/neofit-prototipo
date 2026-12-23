@@ -4,6 +4,7 @@ const {pathToFileURL}=require('node:url');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const assert=require('node:assert/strict');
+const {accessible}=require('./audit.cjs');
 const {startServer,client}=require('./server-helper.cjs');
 
 const EMAIL='ana@exemplo.com', PASSWORD='uma frase bem comprida';
@@ -35,6 +36,7 @@ async function main() {
       account:async()=>{await tab('perfil');await click('account');},
       sees:pattern=>page.waitForFunction(s=>new RegExp(s).test(document.querySelector('.body').innerText),pattern),
       check:async shot=>{
+      await accessible(page,shot);
         assert.ok(await page.locator('.body').evaluate(b=>b.scrollWidth<=b.clientWidth+1),shot);
         if(process.env.NEOFIT_SHOTS)await page.screenshot({path:path.join(process.env.NEOFIT_SHOTS,shot+'.png')});
       }};

@@ -4,6 +4,7 @@ const {pathToFileURL}=require('node:url');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const assert=require('node:assert/strict');
+const {accessible}=require('./audit.cjs');
 
 async function main(){
   const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge'});
@@ -18,6 +19,7 @@ async function main(){
     await page.goto(pathToFileURL(path.resolve('index.html')).href);
     const click=(name,i=0)=>page.locator(`[data-act="${name}"]`).nth(i).click();
     const check=async name=>{
+      await accessible(page,name);
       const el=page.locator('.screen');
       assert.ok(await el.evaluate(n=>n.scrollWidth<=n.clientWidth+1 && n.scrollHeight<=n.clientHeight+1),name);
       if(process.env.NEOFIT_SHOTS)await page.screenshot({path:path.join(process.env.NEOFIT_SHOTS,name+'.png')});

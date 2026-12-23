@@ -3,6 +3,7 @@ const {chromium}=require('playwright');
 const {pathToFileURL}=require('node:url');
 const path=require('node:path');
 const assert=require('node:assert/strict');
+const {accessible}=require('./audit.cjs');
 const {startServer}=require('./server-helper.cjs');
 
 const PASSWORD='uma frase bem comprida', SHOTS=process.env.NEOFIT_SHOTS;
@@ -24,6 +25,7 @@ async function main() {
       sees:(pattern,where='#phone')=>page.waitForFunction(([s,w])=>new RegExp(s).test(document.querySelector(w)?.innerText),[pattern,where]),
       toast:pattern=>page.waitForFunction(s=>new RegExp(s).test(document.getElementById('toast').textContent),pattern),
       check:async shot=>{
+      await accessible(page,shot);
         for(const box of await page.locator('.body,.sheet').all())assert.ok(await box.evaluate(b=>b.scrollWidth<=b.clientWidth+1),shot+' excedeu a largura');
         if(SHOTS) {await page.waitForTimeout(350);await page.screenshot({path:path.join(SHOTS,shot+'.png')});}
       }};

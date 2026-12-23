@@ -28,15 +28,16 @@
 .pf-meter progress::-moz-progress-bar { background:var(--lime); border-radius:5px }
 .pf .nf-entry { min-height:60px; font-weight:600; line-height:1.4; padding:10px 0 }
 [tabindex="-1"]:focus { outline:none }
+.sr-only { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 .pf .nf-entry:first-child { border-top:0 }
 .pf .nf-entry small { line-height:1.35; font-size:13px }
 .pf .nf-entry .pf-plan { text-align:left; height:auto; min-height:44px; overflow-wrap:anywhere }
 .pf-star[aria-pressed=false] img { filter:grayscale(1); opacity:.42 }
 .pf-star[aria-pressed=true] img { transform:scale(1.18) }
 .pf .nf-entry input[type=radio] { flex:none; width:22px; height:22px; accent-color:var(--accent) }
-.pf details { border-top:1px solid var(--line); padding-block:16px }
-.pf summary { cursor:pointer; font-weight:600 }
-.pf details p { padding-top:10px; font-size:14px }
+.pf details { border-top:1px solid var(--line); padding-block:4px }
+.pf summary { cursor:pointer; font-weight:600; padding-block:12px }
+.pf details p { padding:0 0 12px; font-size:14px }
 .pf-post { border-bottom:1px solid var(--line); padding:12px 0 18px }
 .pf-post img { border-radius:14px; width:100%; margin-top:10px; max-height:320px; object-fit:contain }
 .pf-post p { white-space:pre-line }

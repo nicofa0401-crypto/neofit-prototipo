@@ -156,8 +156,9 @@
 .nf .so-bubble p { color:var(--text); white-space:pre-line }
 .nf .so-bubble .so-gone { font-style:italic; opacity:.75 }
 .so-name { display:block; color:var(--accent-2); font-size:13px; margin-bottom:3px }
-.so-bubble time { display:block; font-size:11px; color:var(--muted); text-align:right; margin-top:4px }
-.mine .so-bubble time,.nf .mine .so-bubble small { color:#ded5ff }
+.so-bubble time { display:block; font-size:11px; color:var(--soft); text-align:right; margin-top:4px }
+.nf .so-bubble small { color:var(--soft) }
+.mine .so-bubble time,.nf .mine .so-bubble small { color:#f3efff }
 .so-bubble .so-photo { max-width:240px; margin:4px 0 8px }
 .so-plan { display:flex; align-items:center; gap:12px; padding:6px 0 }
 .nf .so-bubble .btn { height:44px; font-size:14px; margin-top:6px }

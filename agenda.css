@@ -15,6 +15,7 @@
 }
 .ag-fields { display:grid; grid-template-columns:1fr 1fr; gap:16px 12px }
 .agenda input:focus-visible,.ag-search:focus-within { outline:2px solid var(--accent-2); outline-offset:2px }
+.ag-search input { align-self:stretch }
 .ag-search input:focus-visible { outline:none }
 #planTitle { font:700 clamp(23px,6.7vw,30px) Manrope,system-ui,sans-serif; letter-spacing:-.65px; margin:6px 0; padding:6px 0; border-bottom:1px solid var(--line) }
 .ag-ex { display:flex; align-items:center; border-top:1px solid var(--line); background:var(--bg1) }
