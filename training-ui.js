@@ -1,6 +1,6 @@
 // Interface de treino. Os dados ficam no mesmo armazenamento da aplicação.
 function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, openSheet,
-  closeSheet, toast, read, persist, week, todayTitle, render}) {
+  closeSheet, toast, read, persist, library, templates, render}) {
   const W = Workout;
   const icon = (name,size=22) => `<img class="symbol" alt="" width="${size}" height="${size}" src="assets/icons/${name}.svg">`;
   const brand = '<span class="brand"><i></i>NeoFit</span>';
@@ -45,58 +45,57 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
       .map(([t,d],i)=>`<div class="guide"><strong>0${i+1}</strong><span><b>${t}</b><small>${d}</small></span></div>`).join('')}
     ${button('back',read().tourDone?'Voltar ao treino':'Escolher preferências','bottom')}`,'stack');
 
+
+  const G=Agenda;
+  const selectedDay=()=>selected || G.today();
+  const weekdays=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+  mountAgenda({SCREENS,AFTER,A,esc,fmt,go,back,openSheet,closeSheet,toast,read,persist,
+    library,templates,render,icon,button,row,body,photo,dayName,total,weekdays,selectedDay,
+    select:key=>{selected=key;tab('treino');}});
+
   function dates() {
-    const today = new Date();
-    const monday = new Date(today);
-    monday.setHours(12,0,0,0);
-    monday.setDate(today.getDate()-(today.getDay()+6)%7);
-    return week.map((w,i)=>{
-      const date = new Date(monday);
-      date.setDate(monday.getDate()+i);
-      const key = W.localDay(date);
-      const done = read().sessions.find(s=>s.day===key && !s.partial);
-      return {date, key, short:w.d, plan:w, done, today:key===W.localDay(today)};
-    });
+    return G.week(selectedDay()).map((key,i)=>({...G.entry(read(),key),short:weekdays[i]}));
   }
   function weekly(items,active) {
-    const count = items.filter(item=>item.done).length;
-    return `<div class="week-nav"><h2>Sua semana</h2><button data-act="trail">Ver trilha</button></div>
-      <div class="dates">${items.map(item=>`<button aria-label="${dayName(item.date)}${item.done?', concluído':''}"
+    const count=items.filter(item=>item.done).length;
+    const title=items.some(d=>d.today)?'Sua semana':active.date.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+    return `<div class="week-nav"><h2>${title}</h2>
+      <button aria-label="Calendário" data-act="calendar">${icon('calendario')}</button>
+      <button data-act="trail">Ver trilha</button></div>
+      <div class="dates">${items.map(item=>`<button aria-label="${dayName(item.date)}, ${item.status}"
         aria-pressed="${item===active}" data-act="selectDate" data-key="${item.key}">
-        ${item.short}<b>${item.date.getDate()}</b><small>${item.done?'✓':item.today?'hoje':'·'}</small>
+        ${item.short}<b>${item.date.getDate()}</b><small data-status="${item.status}">${item.done?'✓':item.today?'hoje':item.status==='Livre'?'':'●'}</small>
       </button>`).join('')}</div>
       <div class="week-meter"><i style="width:${count/7*100}%"></i></div>
       <p>${count===1?'1 dia de treino':count+' dias de treino'} nesta semana</p>`;
   }
   function dayContent(item) {
-    const {done,date,today,plan} = item;
-    const state = read();
-    const r = state.run;
+    const {done,date,today,plan,key,partial,status,remaining}=item;
+    const r=read().run;
+    const edit=row('goMontar','lista',plan?'Ver e editar treino':'Montar treino');
+    const details=record=>`<button class="btn sec" data-act="details" data-id="${esc(record.id)}">Ver resumo${record.partial?' parcial':''}</button>`;
     if (r && today) return `<div class="resume"><strong>Treino ${r.pausedAt==null?'em andamento':'pausado'}</strong>
       <h1>${esc(r.title)}</h1><p>${esc(r.plan[r.i].n)} · série ${r.set} de ${r.plan[r.i].sets}</p>
       <p>${clock(W.duration(r,Date.now()))} · ${r.log.length} de ${total(r.plan)} séries</p>
-      ${button('resume','Retomar treino')}${button('pause','Ver opções do treino','linklike')}</div>`;
+      ${button('resume','Retomar treino')+button('pause','Ver opções do treino','linklike')}</div>${edit}`;
     if (done) return `${photo(1)}<strong>Concluído · ${dayName(date)}</strong><h1>${esc(done.title)}</h1>
-      <p>${clock(done.durationMs)} · ${done.log.length} séries</p>
-      <button class="btn" data-act="details" data-id="${esc(done.id)}">Ver resumo</button>
-      ${today?button('start','Iniciar outro treino','linklike'):''}`;
-    if (!today) {
-      const example = plan.ex || [];
-      const previous = item.key < W.localDay(Date.now());
-      return `<strong>${dayName(date)}</strong><h1>${previous?'Sem treino concluído':esc(plan.t)}</h1>
-        ${previous?'<p>Veja as sessões parciais no histórico.</p>':
-          '<p>Programação de exemplo</p>'+example.map(ex=>`<p>${esc(ex.n)} · ${ex.sets} × ${ex.reps}</p>`).join('')}
-        ${button('today','Voltar para hoje','sec')}`;
-    }
-    return `${photo(9)}<strong>${dayName(date)}</strong><h1>${esc(todayTitle())}</h1>
-      <p>${state.today.length} exercícios · ${total(state.today)} séries</p>
-      ${state.today.length?button('start',icon('iniciar',19)+' Iniciar treino'):''}
-      ${row('goMontar','lista',state.today.length?'Ver e editar treino':'Montar treino')}`;
+      <p>${clock(done.durationMs)} · ${done.log.length} séries</p>${details(done)}
+      ${today?(plan?button('start','Iniciar outro treino','linklike'):'')+edit:''}`;
+    const previous=key<G.today();
+    const exercises=plan?.ex || [];
+    return `${today && plan?photo(9):''}<strong>${dayName(date)} · ${status}</strong>
+      <h1>${esc(plan?.t || partial?.title || 'Sem treino agendado')}</h1>
+      ${plan?`<p>${exercises.length} exercício${exercises.length===1?'':'s'} · ${total(exercises)} séries</p>`:''}
+      ${!today?exercises.map((e,i)=>`<div class="nf-entry"><span>${esc(e.n)}${read().moved[key]?.[i]?`<small>Reagendado para ${dayName(G.date(read().moved[key][i]))}</small>`:''}</span>${e.sets} × ${e.reps}</div>`).join(''):''}
+      ${today && plan?button('start',icon('iniciar',19)+' Iniciar treino'):''}
+      ${partial?details(partial):''}
+      ${previous?(remaining.length?button('makeUp','Repor exercícios'):''):edit+(!plan?row('savedPlans','salvar','Usar treino salvo'):'')}`;
   }
   SCREENS.treino = () => {
-    const days = dates();
-    const active = days.find(d=>d.key===selected)||days.find(d=>d.today);
-    return body(bar+weekly(days,active)+dayContent(active)+row('history','progresso','Histórico de treinos'),'with-tabs home');
+    const days=dates();
+    const active=days.find(d=>d.key===selectedDay()) || days[0];
+    return body(bar+weekly(days,active)+dayContent(active)+(active.today?'':button('today','Voltar para hoje','linklike'))+
+      row('history','progresso','Histórico de treinos'),'with-tabs home');
   };
   SCREENS.trilha = () => {
     const items = dates();
@@ -110,9 +109,9 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
       <svg viewBox="0 0 350 540" preserveAspectRatio="none" aria-hidden="true">
         <path d="${path}" stroke="#09090f" stroke-width="17" fill="none"/>
         <path d="${path}" stroke="#6f6097" stroke-width="8" fill="none"/></svg>
-      ${items.map((item,i)=>`<button class="${item.done?'done':item.today?'current':''}" data-act="mapDate" data-key="${item.key}"
+      ${items.map((item,i)=>`<button class="${item.done?'done':item.today?'current':''} ${item.status==='Pendente'?'missed':!item.plan?'free':''}" data-act="mapDate" data-key="${item.key}"
         style="left:${xs[i]/3.5}%;top:${(470-i*67)/5.4}%">
-        ${icon(item.done?'feito':i===6&&!item.today?'descanso':'treino',20)}
+        ${icon(item.done?'feito':item.status==='Pendente'?'pendente':!item.plan?'descanso':'treino',20)}
         <span>${item.today?'Hoje':item.short} · ${item.date.getDate()}</span></button>`).join('')}</div>
       ${button('today','Ver treino de hoje','sec')}`);
   };
@@ -217,8 +216,9 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
     start:()=>{
       const state=read();
       if(state.run) return A.resume();
-      if(!state.today.length) return go('montar');
-      const run=W.start(state.today,todayTitle(),state.parts.series,Date.now(),crypto.randomUUID());
+      const plan=state.agenda[G.today()];
+      if(!plan || selectedDay()!==G.today()) return A.today();
+      const run=W.start(plan.ex,plan.t,state.parts.series,Date.now(),crypto.randomUUID());
       if(update(run)) go('ativo');
     },
     step:el=>{

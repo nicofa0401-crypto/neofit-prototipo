@@ -42,7 +42,7 @@ async function main() {
     assert.equal((await state()).sessions.length,1);
     await page.setViewportSize({width:320,height:640});await check('compacto');
     await action('start');await check('compacto-serie');
-    const sets=(await state()).today.reduce((n,x)=>n+x.sets,0);
+    const sets=(await state()).run.plan.reduce((n,x)=>n+x.sets,0);
     for(let i=0;i<sets;i++){
       await action('complete');
       if(i<sets-1) await action('skip');

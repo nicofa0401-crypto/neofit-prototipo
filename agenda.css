@@ -1,0 +1,60 @@
+.agenda .nf-bar h2::first-letter,.week-nav h2::first-letter { text-transform:uppercase }
+.agenda h1 { margin:9px 0 }
+.agenda strong { color:var(--accent-2) }
+.agenda .nf-entry { font-size:15px }
+.agenda .nf-bar { gap:4px }
+.agenda .nf-bar button:last-child:has(img) { margin-right:-10px }
+.agenda .nf-bar h2 { line-height:1.22 }
+.agenda input[type=checkbox] { width:22px; height:22px; accent-color:var(--accent); flex:none }
+.ag-check,.ag-search { display:flex; align-items:center; gap:12px }
+.ag-check { color:var(--soft); min-height:44px; font-size:14px }
+.ag-field { display:grid; gap:7px; color:var(--muted); font-size:14px }
+.ag-field input,.ag-field select,.ag-search {
+  width:100%; height:52px; border-radius:12px; background:var(--card);
+  color:var(--text); padding-inline:14px; font-size:16px; border:0;
+}
+.ag-fields { display:grid; grid-template-columns:1fr 1fr; gap:16px 12px }
+.agenda input:focus-visible,.ag-search:focus-within { outline:2px solid var(--accent-2); outline-offset:2px }
+.ag-search input:focus-visible { outline:none }
+#planTitle { font:700 clamp(23px,6.7vw,30px) Manrope,system-ui,sans-serif; letter-spacing:-.65px; margin:6px 0; padding:6px 0; border-bottom:1px solid var(--line) }
+.ag-ex { display:flex; align-items:center; border-top:1px solid var(--line); background:var(--bg1) }
+.ag-ex:first-child { border:0 }
+.ag-ex button:first-of-type { flex:1; text-align:left; padding:14px 0; font-size:16px }
+.ag-ex button:last-of-type { width:44px; height:48px; letter-spacing:2px; margin-right:-8px }
+.ag-grip { touch-action:none; user-select:none; cursor:grab; display:grid; place-items:center; width:44px; margin-left:-11px; min-height:54px; color:var(--accent-2); font-weight:700 }
+.ag-ex.moving { position:relative; z-index:1; background:var(--card2); border-radius:10px; box-shadow:0 12px 25px #0007 }
+.ag-ex.drop-target { box-shadow:inset 0 2px var(--accent-2) }
+.finder .ag-results { flex:1 0 125px; overflow-y:auto; scrollbar-width:thin }
+.ag-groups { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:4px; margin:-4px }
+.ag-groups button { flex:none; height:38px; padding:0 13px; background:var(--card2); border-radius:22px; font-size:14px }
+.ag-groups button[aria-pressed=true] { background:var(--text); color:var(--bg1) }
+.agenda button:disabled { color:var(--muted); cursor:default }
+.agenda .bottom { position:sticky; bottom:0; box-shadow:0 18px 0 12px var(--bg1),0 -10px 16px var(--bg1) }
+.agenda { scroll-padding-bottom:90px }
+.agenda .btn:disabled { background:var(--card2) }
+.agenda .nf-entry[aria-pressed=true] { color:var(--accent-3) }
+.sheet h2 { overflow-wrap:anywhere; padding:12px 36px 12px 0 }
+.sheet .btn+.btn,.sheet p+.btn { margin-top:12px }
+.month-grid { display:grid; grid-template-columns:repeat(7,1fr); text-align:center; margin:0 -6px; row-gap:4px }
+.month-grid small { margin-bottom:10px }
+.month-grid button { height:50px; display:grid; place-items:center; align-content:start; gap:3px }
+.month-grid b { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; font-size:16px }
+.month-grid [aria-pressed=true] b { background:var(--text); color:var(--bg1) }
+.legend { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; font-size:12px; color:var(--muted) }
+.legend span { display:flex; align-items:center; gap:5px }
+.legend span::before,.month-grid button::after { content:""; width:6px; height:6px; transform:rotate(45deg); background:var(--dot,transparent) }
+[data-status="Planejado"],[data-status="Em andamento"] { --dot:var(--accent-2) }
+[data-status="Pendente"] { --dot:#ffa59f }
+[data-status="Concluído"] { --dot:var(--lime) }
+[data-status="Parcial"] { --dot:#ffce86 }
+.dates small[data-status] { height:17px; color:var(--dot,var(--lime)) }
+.nf-map button.missed { background:#ffa59f }
+.nf-map button.free { background:#b6b3c9; box-shadow:0 5px #616073,0 10px 10px #101015 }
+.preview { border-top:1px solid var(--line); padding-top:24px }
+@media(max-width:360px) {
+  .agenda .nf-bar h2,.week-nav h2 { font-size:18px }
+  .agenda .nf-entry,.ag-ex button:first-of-type { font-size:14px }
+  .agenda .legend { font-size:11px }
+  .agenda .nf-entry small,.ag-ex small { font-size:12px }
+  .week-nav { gap:5px }
+}

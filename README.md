@@ -19,10 +19,13 @@ Para publicar, ative o GitHub Pages na branch `main` (pasta raiz).
 Consulte [PLANO.md](PLANO.md) para ver a ordem das entregas, as páginas de referência e os critérios de aceite.
 
 - O primeiro acesso reúne as opções de séries, nutrição e comunidade. O tour curto fica em Ver tour.
-- A página Treino mostra a semana local. Abra a trilha, edite a ficha ou inicie uma sessão. As fichas futuras são exemplos. A agenda por data e a reposição estão na segunda etapa.
+- A página Treino mostra a semana de segunda a domingo. Use o calendário para mudar de mês e a trilha para navegar na semana selecionada. Na primeira abertura desta versão, a ficha anterior fica no dia local da atualização. Os outros dias começam livres.
+- Abra um dia de hoje em diante para montar um treino. Busque exercícios por nome ou grupo, crie os seus e toque em um exercício para ajustar séries, repetições, carga e descanso. Arraste pelo número ou use o menu para reordenar. Salve para aplicar as mudanças. A sessão iniciada mantém a ficha original.
+- Marque “Guardar uma cópia” para reutilizar uma ficha. Os modelos NeoFit e as suas fichas aparecem no editor e em Perfil → Treinos salvos. Confira a data ao abrir um modelo. Salvar no editor substitui a ficha daquela data.
+- Para repor um treino passado sem sessão, escolha os exercícios pendentes e o destino. Revise a lista antes de confirmar. A reposição acrescenta os itens ao treino de hoje ou de uma data futura sem sessão e mantém o registro da origem. Sessões parciais permanecem no histórico.
 - Ajuste cargas e repetições, confirme cada série e controle o intervalo. Pausar permite continuar, salvar e sair, encerrar parcialmente após uma série ou descartar. O tempo continua correndo se apenas fechar a página com uma sessão ativa.
 - Consulte ou corrija as séries em Histórico de treinos. Encerramentos parciais ficam identificados. O resumo semanal conta dias com pelo menos uma conclusão.
-- Nutrição, comunidade, editor e partes do perfil ainda usam a interface e os dados de demonstração. Não há contas, sincronização ou publicações em servidor. A retrospectiva continua no protótipo visual.
+- Nutrição, comunidade e partes do perfil ainda usam a interface e os dados de demonstração. Não há contas, sincronização ou publicações em servidor. A retrospectiva continua no protótipo visual.
 - Os registros ficam no armazenamento local do navegador, por origem. Para manter o histórico, use o mesmo endereço e perfil. Evite duas abas simultâneas. Limpar os dados ou reiniciar o protótipo apaga os registros.
 
 ## Estrutura e testes
@@ -31,13 +34,15 @@ A aplicação não exige instalação. O navegador busca Manrope e Inter no Goog
 
 - index.html e app.js montam a navegação e integram os módulos anteriores.
 - workout.js implementa as regras de sessão. training-ui.js apresenta o fluxo e dispara ações.
-- styles.css e training.css definem os estilos. assets contém as fotos e os símbolos do redesenho. img guarda os recursos anteriores.
+- agenda.js reúne as regras de datas, fichas e reposições. agenda-ui.js apresenta calendário, editor e biblioteca.
+- styles.css, training.css e agenda.css definem os estilos. assets contém as fotos e os símbolos do redesenho. img guarda os recursos anteriores.
 
 Rode os testes de domínio com Node.js 22 ou superior. Para a jornada em navegador, disponibilize o pacote Playwright e o Microsoft Edge ou indique outro canal Chromium pela variável BROWSER_CHANNEL. O teste abre um perfil temporário, sem alterar os registros do usuário.
 
 ```sh
-node --test tests/workout.test.js
+node --test tests/workout.test.js tests/agenda.test.js
 node tests/browser.cjs
+node tests/agenda-browser.cjs
 ```
 
 ## Créditos
