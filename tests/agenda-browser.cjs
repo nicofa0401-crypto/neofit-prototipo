@@ -57,7 +57,8 @@ async function main() {
     await click('goMontar');await click('savedPlans');await click('useSaved');await click('applyTemplate');
     await click('saveWorkout');
     assert.deepEqual((await state()).run,frozen);
-    assert.deepEqual((await state()).agenda[today],saved.templates[0]);
+    const {t,ex}=saved.templates[0];
+    assert.deepEqual((await state()).agenda[today],{t,ex});
     await click('pause');await click('confirmDiscard');await click('discard');
     await page.clock.setFixedTime(new Date('2026-12-28T15:00:00Z'));
     await page.reload();

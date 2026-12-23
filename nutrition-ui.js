@@ -3,7 +3,7 @@ function mountNutrition({SCREENS,AFTER,A,esc,fmt,go,back,tab,openSheet,closeShee
   render,icon,button,row,body,dayName,weekdays}) {
   const G=Agenda, N=Nutrition;
   const byId=id=>document.getElementById(id);
-  const newId=()=>crypto.randomUUID?.() ?? Date.now().toString(36)+Math.random().toString(36).slice(2);
+  const newId=G.newId;
   const page=(content,cls='')=>body(content,'stack agenda nu '+cls);
   const heading=(title,action='back',extra='')=>`<header class="nf-bar">
     <button aria-label="Voltar" data-act="${action}">${icon('voltar')}</button><h2>${title}</h2>${extra}</header>`;

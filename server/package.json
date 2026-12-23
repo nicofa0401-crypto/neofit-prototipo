@@ -1,0 +1,10 @@
+{
+  "name": "neofit-server",
+  "private": true,
+  "version": "0.1.0",
+  "description": "API de contas e sincronização do NeoFit",
+  "main": "app.js",
+  "engines": { "node": ">=24" },
+  "scripts": { "start": "node index.js" },
+  "dependencies": { "nodemailer": "^11.1.0" }
+}

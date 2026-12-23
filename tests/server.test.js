@@ -1,0 +1,215 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const {startServer,client}=require('./server-helper.cjs');
+const {createBackup,restoreBackup,list}=require('../server/backup.js');
+
+const PASSWORD='uma frase bem comprida';
+const JPEG=Buffer.from([0xff,0xd8,0xff,0xe0,1,2,3]);
+const profile=name=>({name,bio:''});
+const meal=(id,photo=null)=>({id,day:'2026-12-22',type:'Almoço',desc:'Arroz',time:'',kcal:null,prot:null,carb:null,fat:null,photo});
+async function setup(t) {
+  const server=await startServer();
+  t.after(()=>server.stop());
+  const join=async(email,password=PASSWORD)=>{
+    const call=client(server.url);
+    assert.equal((await call('signup',{body:{email,password}})).status,200);
+    return call;
+  };
+  return {...server,server,join};
+}
+const send=(call,...changes)=>call('sync',{body:{changes}}).then(r=>r.data);
+const change=(key,value,base=0,at=1)=>({key,value,base,at});
+
+test('cadastro, entrada e saída',async t=>{
+  const {join,url,db}=await setup(t);
+  const a=await join('Ana@Exemplo.com ');
+  assert.equal((await a('session')).data.user.email,'ana@exemplo.com');
+  const other=client(url);
+  assert.equal((await other('signup',{body:{email:'ana@exemplo.com',password:PASSWORD}})).status,409);
+  assert.equal((await other('signup',{body:{email:'b@exemplo.com',password:'curta'}})).status,400);
+  assert.equal((await other('signup',{body:{email:'b@exemplo.com',password:'aaaaaaaaaaaa'}})).status,400);
+  const wrong=await other('login',{body:{email:'ana@exemplo.com',password:'errada'}});
+  const unknown=await other('login',{body:{email:'nao@exemplo.com',password:'errada'}});
+  assert.equal(wrong.status,401);
+  assert.deepEqual(wrong.data,unknown.data);
+  const entered=await other('login',{body:{email:'ANA@exemplo.com',password:PASSWORD}});
+  assert.match(entered.headers.get('set-cookie'),/HttpOnly; SameSite=Lax/);
+  assert.equal((await other('devices')).data.devices.length,2);
+  await other('logout',{method:'POST'});
+  assert.equal((await other('sync')).status,401);
+  assert.equal((await a('sync')).status,200);
+  const stored=JSON.stringify([db.all('SELECT * FROM users'),db.all('SELECT * FROM sessions')]);
+  assert.ok(!stored.includes(PASSWORD));
+});
+test('pedidos de outro site, sem sessão ou para arquivos internos são recusados',async t=>{
+  const {join,url}=await setup(t);
+  const a=await join('a@exemplo.com');
+  assert.equal((await a('sync',{body:{changes:[]},headers:{'X-NeoFit':''}})).status,403);
+  assert.equal((await a('sync',{body:{changes:[]},headers:{origin:'https://outro.com'}})).status,403);
+  for(const path of ['devices','sync','photos/x','account/export'])assert.equal((await client(url)(path)).status,401,path);
+  for(const path of ['/server/app.js','/server/data/neofit.db','/.git/config','/tests/server.test.js','/PLANO.md','/assets/../server/app.js','/assets/%2e%2e/server/app.js'])
+    assert.equal((await fetch(url+path)).status,404,path);
+  const home=await fetch(url+'/');
+  assert.equal(home.status,200);
+  assert.match(home.headers.get('content-security-policy'),/default-src 'self'/);
+});
+test('tentativas de senha têm limite',async t=>{
+  const {join,url}=await setup(t);
+  await join('a@exemplo.com');
+  const call=client(url);
+  for(let i=0;i<10;i++)assert.equal((await call('login',{body:{email:'a@exemplo.com',password:'errada'}})).status,401);
+  assert.equal((await call('login',{body:{email:'a@exemplo.com',password:PASSWORD}})).status,429);
+});
+test('recuperação de senha usa um código uma vez e encerra as sessões',async t=>{
+  const {join,url,mails,code,db}=await setup(t);
+  const a=await join('a@exemplo.com');
+  const b=client(url);
+  const known=await b('forgot',{body:{email:'a@exemplo.com'}});
+  const count=mails.length;
+  const unknown=await b('forgot',{body:{email:'nao@exemplo.com'}});
+  assert.deepEqual([known.status,known.data],[unknown.status,unknown.data]);
+  assert.equal(mails.length,count);
+  const token=code('senha');
+  assert.ok(!JSON.stringify(db.all('SELECT * FROM tokens')).includes(token));
+  assert.equal((await b('reset',{body:{token,password:'curta'}})).status,400);
+  assert.equal((await b('reset',{body:{token,password:'outra frase comprida'}})).status,200);
+  assert.equal((await b('reset',{body:{token,password:'terceira frase longa'}})).status,400);
+  assert.equal((await a('sync')).status,401);
+  assert.equal((await b('session')).data.user.verified,true);
+  assert.equal((await client(url)('login',{body:{email:'a@exemplo.com',password:PASSWORD}})).status,401);
+  await b('forgot',{body:{email:'a@exemplo.com'}});
+  db.run('UPDATE tokens SET expires=1');
+  assert.equal((await b('reset',{body:{token:code('senha'),password:'quarta frase longa'}})).status,400);
+});
+test('confirmação de e-mail, troca de senha e aparelhos',async t=>{
+  const {join,url,code}=await setup(t);
+  const a=await join('a@exemplo.com');
+  assert.equal((await a('verify',{body:{token:code('confirmar')}})).status,200);
+  assert.equal((await a('session')).data.user.verified,true);
+  const b=client(url), c=client(url);
+  for(const call of [b,c])await call('login',{body:{email:'a@exemplo.com',password:PASSWORD}});
+  const {devices}=(await a('devices')).data;
+  const [first]=devices.filter(d=>!d.current);
+  await a('devices/revoke',{body:{id:first.id}});
+  assert.equal((await a('devices')).data.devices.length,2);
+  assert.equal((await a('password',{body:{current:'errada',next:'nova frase comprida'}})).status,403);
+  assert.equal((await a('password',{body:{current:PASSWORD,next:'nova frase comprida'}})).status,200);
+  assert.equal((await a('sync')).status,200);
+  assert.deepEqual([(await b('sync')).status,(await c('sync')).status],[401,401]);
+});
+test('envio repetido não duplica e versão antiga gera conflito',async t=>{
+  const {join}=await setup(t);
+  const a=await join('a@exemplo.com');
+  const first=await send(a,change('profile',profile('Ana')));
+  assert.deepEqual(first.results,[{key:'profile',status:'ok',rev:1}]);
+  assert.deepEqual((await send(a,change('profile',profile('Ana')))).results,first.results);
+  const stale=(await send(a,change('profile',profile('Bia')))).results[0];
+  assert.deepEqual([stale.status,stale.rev,stale.value.name],['conflict',1,'Ana']);
+  assert.equal((await send(a,change('profile',profile('Bia'),1))).results[0].rev,2);
+  assert.equal((await send(a,change('profile',null,2))).results[0].rev,3);
+  const page=(await a('sync?since=2')).data;
+  assert.deepEqual([page.rev,page.more,page.records[0].value],[3,false,null]);
+  assert.equal((await a('sync?since=3')).data.records.length,0);
+  assert.equal((await send(a,change('meal:x',{id:'x'}),change('nada',1))).results.every(r=>r.status==='invalid'),true);
+  assert.equal((await a('sync?since=-1')).status,400);
+});
+test('mais de uma página de registros chega inteira',async t=>{
+  const {join}=await setup(t);
+  const a=await join('a@exemplo.com');
+  for(let i=0;i<6;i++)await send(a,...Array.from({length:100},(_,j)=>change(`meal:m${i}-${j}`,meal(`m${i}-${j}`))));
+  const one=(await a('sync')).data, two=(await a('sync?since='+one.rev)).data;
+  assert.deepEqual([one.records.length,one.more,two.records.length,two.more],[500,true,100,false]);
+});
+test('uma conta não lê, altera nem apaga dados da outra',async t=>{
+  const {join}=await setup(t);
+  const a=await join('a@exemplo.com'), b=await join('b@exemplo.com');
+  assert.equal((await a('photos/p1',{raw:JPEG})).status,200);
+  await send(a,change('meal:m1',meal('m1','p1')),change('profile',profile('Ana')));
+  assert.equal((await b('sync')).data.records.length,0);
+  assert.equal((await b('photos/p1')).status,404);
+  await send(b,change('meal:m1',meal('m1')),change('profile',profile('Bia')));
+  assert.equal((await b('photos/p1',{raw:Buffer.concat([JPEG,JPEG])})).status,200);
+  await send(b,change('meal:m1',null,1));
+  assert.deepEqual((await a('photos/p1')).buffer,JPEG);
+  assert.equal((await a('sync')).data.records.find(r=>r.key==='profile').value.name,'Ana');
+  const [device]=(await a('devices')).data.devices;
+  await b('devices/revoke',{body:{id:device.id}});
+  assert.equal((await a('sync')).status,200);
+  assert.ok(!(await b('account/export')).buffer.toString().includes('Ana'));
+});
+test('fotos aceitam só JPEG, avisam ausência e somem com a refeição',async t=>{
+  const {join,photos,db,dir}=await setup(t);
+  const a=await join('a@exemplo.com');
+  assert.equal((await a('photos/p1',{raw:Buffer.from('<svg/>')})).status,415);
+  assert.equal((await a('photos/..%2Fp1',{raw:JPEG})).status,404);
+  assert.equal((await a('photos/p1',{raw:Buffer.alloc(photos.MAX+1)})).status,413);
+  assert.deepEqual((await send(a,change('meal:m1',meal('m1','p1')))).missing,['p1']);
+  await a('photos/p1',{raw:JPEG});
+  await a('photos/solta',{raw:JPEG});
+  await photos.sweep();
+  assert.equal((await a('photos/solta')).status,200);
+  db.run('UPDATE photos SET created=1');
+  await photos.sweep();
+  assert.equal((await a('photos/solta')).status,404);
+  assert.equal((await a('photos/p1')).headers.get('content-type'),'image/jpeg');
+  await send(a,change('meal:m1',null,1));
+  assert.equal((await a('photos/p1')).status,404);
+  const user=(await a('session')).data.user.id;
+  assert.deepEqual(await fs.readdir(path.join(dir,'media',user)),[]);
+});
+test('exportação traz tudo e exclusão apaga a conta',async t=>{
+  const {join,url,db,dir}=await setup(t);
+  const a=await join('a@exemplo.com');
+  await a('photos/p1',{raw:JPEG});
+  await send(a,change('meal:m1',meal('m1','p1')));
+  const {data}=await a('account/export');
+  assert.deepEqual([data.app,data.account.email,data.records.length,data.photos[0].data],['neofit','a@exemplo.com',1,JPEG.toString('base64')]);
+  assert.equal((await a('account/delete',{body:{password:'errada'}})).status,403);
+  const user=(await a('session')).data.user.id;
+  assert.equal((await a('account/delete',{body:{password:PASSWORD}})).status,200);
+  for(const table of ['users','sessions','tokens','records','photos'])assert.equal(db.all('SELECT * FROM '+table).length,0,table);
+  await assert.rejects(fs.access(path.join(dir,'media',user)));
+  assert.equal((await client(url)('login',{body:{email:'a@exemplo.com',password:PASSWORD}})).status,401);
+});
+test('backup restaura registros e fotos sem trazer contas excluídas',async t=>{
+  const first=await startServer();
+  const backups=path.join(first.dir,'backups');
+  t.after(()=>fs.rm(first.dir,{recursive:true,force:true}));
+  const a=client(first.url), b=client(first.url);
+  await a('signup',{body:{email:'a@exemplo.com',password:PASSWORD}});
+  await b('signup',{body:{email:'b@exemplo.com',password:PASSWORD}});
+  await a('photos/p1',{raw:JPEG});
+  await send(a,change('meal:m1',meal('m1','p1')));
+  const {epoch}=(await a('sync')).data;
+  const name=await createBackup(first.db.raw,first.dir,backups);
+  await send(a,change('meal:m1',null,1));
+  await b('account/delete',{body:{password:PASSWORD}});
+  await first.stop(true);
+  await assert.rejects(restoreBackup(first.dir,backups,'../x'));
+  await restoreBackup(first.dir,backups,name);
+  const second=await startServer({dir:first.dir});
+  try {
+    const again=client(second.url);
+    assert.equal((await again('login',{body:{email:'b@exemplo.com',password:PASSWORD}})).status,401);
+    await again('login',{body:{email:'a@exemplo.com',password:PASSWORD}});
+    const page=(await again('sync')).data;
+    assert.equal(page.records[0].value.id,'m1');
+    assert.notEqual(page.epoch,epoch);
+    assert.deepEqual((await again('photos/p1')).buffer,JPEG);
+    for(let i=1;i<9;i++)await createBackup(second.db.raw,first.dir,backups,new Date(Date.UTC(2030,0,i)));
+    assert.equal((await list(backups)).length,7);
+  } finally {await second.stop(true);}
+});
+test('o cache offline inclui todos os arquivos do aplicativo',async()=>{
+  const root=path.join(__dirname,'..');
+  const worker=await fs.readFile(path.join(root,'sw.js'),'utf8');
+  const listed=new Function('addEventListener',worker+';return FILES;')(()=>{});
+  const html=await fs.readFile(path.join(root,'index.html'),'utf8');
+  const wanted=[...html.matchAll(/(?:src|href)="([\w./-]+\.(?:js|css))"/g)].map(m=>m[1]);
+  const icons=(await fs.readdir(path.join(root,'assets/icons'))).map(n=>'assets/icons/'+n);
+  const photos=(await fs.readdir(path.join(root,'assets'))).filter(n=>n.endsWith('.jpg')).map(n=>'assets/'+n);
+  for(const file of [...wanted,...icons,...photos])assert.ok(listed.includes(file),file);
+  for(const file of listed.slice(1))await fs.access(path.join(root,file));
+});

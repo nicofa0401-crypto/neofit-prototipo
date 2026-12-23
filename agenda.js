@@ -55,12 +55,13 @@ const Agenda = (() => {
       throw Error('Use de 0 a 3600 segundos inteiros de descanso.');
     return ex;
   }
+  const newId=()=>globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)+Math.random().toString(36).slice(2);
   function save(state,key,plan,{custom=[],bookmark=false}={},now=today()) {
     if(!valid(key) || key<now) throw Error('Escolha hoje ou uma data futura.');
     if(!plan.t.trim() || !plan.ex.length) throw Error('Dê um nome ao treino e inclua um exercício.');
     plan.ex.forEach(validate);
     const copy=clone({...plan,t:plan.t.trim()});
-    const templates=bookmark?[clone(copy),...state.templates]:state.templates;
+    const templates=bookmark?[{id:newId(),at:Date.now(),...clone(copy)},...state.templates]:state.templates;
     return {...state,agenda:{...state.agenda,[key]:copy},templates,
       customExercises:[...state.customExercises,...custom.map(item=>({...item}))]};
   }
@@ -82,6 +83,6 @@ const Agenda = (() => {
     return {...next,moved:{...state.moved,[from]:moved}};
   }
 
-  return {today,date,valid,shift,offset,week,month,clone,migrate,draft,normalize,entry,validate,save,reschedule};
+  return {newId,today,date,valid,shift,offset,week,month,clone,migrate,draft,normalize,entry,validate,save,reschedule};
 })();
 if(typeof module !== 'undefined') module.exports=Agenda;
