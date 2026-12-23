@@ -6,6 +6,9 @@ const {openDatabase}=require('./db.js');
 const {createPhotos}=require('./photos.js');
 const {createMailer,messages}=require('./mail.js');
 const {pull,push}=require('./sync.js');
+const {createLive}=require('./live.js');
+const {createSharedPhotos}=require('./shared-photos.js');
+const {createSocial}=require('./social.js');
 const auth=require('./auth.js');
 const {recordDeletion}=require('./backup.js');
 const {randomUUID}=require('node:crypto');
@@ -96,6 +99,11 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
   }
   const sendVerification=user=>canMail && send(user,messages.verify(link('confirmar',auth.createCode(db,user.id,'verify'))));
 
+  const live=createLive(hash=>!!db.get('SELECT 1 FROM sessions WHERE hash=? AND expires>?',hash,Date.now()));
+  const shared=createSharedPhotos(db,dir);
+  // Sem SMTP o link de confirmação só existe em arquivo, então o teste local não depende dele.
+  const social=createSocial({db,live,photos:shared,refuse,limit,readJson,readBody,mustVerify:mailer.real});
+
   /* ---------- rotas ---------- */
   const open={
     'GET /api/session':({session})=>({neofit:true,canMail,user:session?profile({...session,id:session.user}):null}),
@@ -148,6 +156,7 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
         db.run('UPDATE users SET password=?,verified=1 WHERE id=?',hash,id);
         db.run('DELETE FROM sessions WHERE user=?',id);
       });
+      live.verify(id);
       const user=userById(id);
       if(canMail)send(user,messages.changed());
       return enter(req,res,user);
@@ -163,6 +172,7 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
   const personal={
     async 'POST /api/logout'({session,res}) {
       db.run('DELETE FROM sessions WHERE hash=?',session.hash);
+      live.verify(session.user);
       res.setHeader('Set-Cookie',cookie('',0));
       return {};
     },
@@ -182,6 +192,7 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
         db.run('DELETE FROM sessions WHERE user=? AND hash<>?',session.user,session.hash);
         db.run('DELETE FROM tokens WHERE user=? AND kind=?',session.user,'reset');
       });
+      live.verify(session.user);
       if(canMail)send(session,messages.changed());
       return {};
     },
@@ -190,6 +201,7 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
     async 'POST /api/devices/revoke'({req,session}) {
       const {id}=await readJson(req);
       db.run('DELETE FROM sessions WHERE user=? AND id=? AND id<>?',session.user,String(id),session.id);
+      live.verify(session.user);
       return {};
     },
     'GET /api/sync'({url,session}) {
@@ -228,6 +240,14 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
           yield `${first?'':','}{"id":${JSON.stringify(id)},"data":"${data.toString('base64')}"}`;
           first=false;
         }
+        yield `],"community":${JSON.stringify(social.exportData(user.id))},"communityPhotos":[`;
+        first=true;
+        for(const {id} of shared.list(user.id)) {
+          const data=await shared.readOwn(user.id,id);
+          if(!data)continue;
+          yield `${first?'':','}{"id":"${id}","data":"${data.toString('base64')}"}`;
+          first=false;
+        }
         yield ']}';
       };
       for await(const text of items())await write(text);
@@ -238,6 +258,8 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
       // A lista de exclusões impede que um backup antigo traga a conta de volta.
       await recordDeletion(backupDir,session.user);
       db.run('DELETE FROM users WHERE id=?',session.user);
+      live.verify(session.user);
+      social.repair();
       await photos.removeAll(session.user);
       res.setHeader('Set-Cookie',cookie('',0));
       return {};
@@ -277,7 +299,8 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
     const context={req,res,url,session,ip:address(req)};
     const name=`${req.method} ${url.pathname}`;
     const picture=/^\/api\/photos\/([^/]+)$/.exec(url.pathname);
-    let action=Object.hasOwn(open,name)?open[name]:null;
+    let action=Object.hasOwn(open,name)?open[name]:url.pathname.startsWith('/api/social/')?social.handle:null;
+    if(action===social.handle && !session)refuse(401,'Entre na sua conta para continuar.','session');
     if(!action) {
       action=picture?context=>photo({...context,id:picture[1]}):Object.hasOwn(personal,name)?personal[name]:refuse(404,'Pedido desconhecido.');
       if(!session)refuse(401,'Entre na sua conta para continuar.','session');
@@ -305,7 +328,8 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
     db.run('DELETE FROM sessions WHERE expires<?',now);
     db.run('DELETE FROM tokens WHERE expires<?',now);
     await photos.sweep(now);
+    await social.clean(now);
   }
-  return {server,db,photos,clean,close:()=>new Promise(done=>{server.close(()=>{db.close();done();});server.closeAllConnections();})};
+  return {server,db,photos,social,shared,clean,close:()=>new Promise(done=>{live.stop();server.close(()=>{db.close();done();});server.closeAllConnections();})};
 }
 module.exports={createApp};

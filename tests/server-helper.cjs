@@ -15,7 +15,16 @@ async function startServer({dir,port}={}) {
   const url=`http://localhost:${port}`;
   const app=createApp({dir,publicUrl:url,mailer:{real:true,send:async mail=>{mails.push(mail);}}});
   await new Promise(resolve=>app.server.listen(port,'127.0.0.1',resolve));
-  return {...app,app,dir,port,url,mails,
+  // Conta pronta para a comunidade, com o e-mail confirmado.
+  async function member(handle,{visibility='public',profile=true}={}) {
+    const call=client(url), email=handle+'@exemplo.com';
+    await call('signup',{body:{email,password:'uma frase bem comprida'}});
+    app.db.run('UPDATE users SET verified=1 WHERE email=?',email);
+    if(profile)await call('social/me',{body:{handle,name:handle[0].toUpperCase()+handle.slice(1),bio:'Bio de '+handle,visibility}});
+    const {user}=(await call('session')).data;
+    return Object.assign(call,{id:user.id,email});
+  }
+  return {...app,app,member,dir,port,url,mails,
     code:name=>new RegExp(`#${name}=([\\w-]+)`).exec(mails.findLast(m=>m.text.includes('#'+name)).text)[1],
     async stop(keep) {await app.close();if(!keep)await fs.rm(dir,{recursive:true,force:true});}};
 }

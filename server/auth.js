@@ -30,7 +30,7 @@ function openSession(db,user,agent,now=Date.now()) {
 }
 function findSession(db,token,now=Date.now()) {
   if(!token)return null;
-  const session=db.get(`SELECT s.id,s.hash,s.seen,u.id user,u.email,u.verified,u.rev FROM sessions s
+  const session=db.get(`SELECT s.id,s.hash,s.seen,u.id user,u.email,u.verified,u.rev,u.role,u.suspended FROM sessions s
     JOIN users u ON u.id=s.user WHERE s.hash=? AND s.expires>?`,digest(token),now);
   if(!session)return null;
   if(now-session.seen>36e5)db.run('UPDATE sessions SET seen=? WHERE hash=?',now,session.hash);

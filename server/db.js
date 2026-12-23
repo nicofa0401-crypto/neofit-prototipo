@@ -28,6 +28,94 @@ const STEPS=[`
   CREATE TABLE photos (
     user TEXT NOT NULL REFERENCES users ON DELETE CASCADE, id TEXT NOT NULL,
     size INTEGER NOT NULL, created INTEGER NOT NULL, PRIMARY KEY (user,id)
+  ) STRICT;`,
+  // Comunidade. Nada aqui aponta para os registros privados: tudo que é compartilhado é uma cópia.
+  `ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user';
+  ALTER TABLE users ADD COLUMN suspended INTEGER NOT NULL DEFAULT 0;
+  CREATE TABLE people (
+    user TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE, handle TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+    search TEXT NOT NULL, bio TEXT NOT NULL, photo TEXT, visibility TEXT NOT NULL CHECK (visibility IN ('public','friends','private')),
+    created INTEGER NOT NULL
+  ) STRICT;
+  CREATE TABLE follows (
+    follower TEXT NOT NULL REFERENCES people ON DELETE CASCADE, followed TEXT NOT NULL REFERENCES people ON DELETE CASCADE,
+    created INTEGER NOT NULL, PRIMARY KEY (follower,followed)
+  ) STRICT;
+  CREATE INDEX follows_followed ON follows(followed);
+  CREATE TABLE blocks (
+    blocker TEXT NOT NULL REFERENCES people ON DELETE CASCADE, blocked TEXT NOT NULL REFERENCES people ON DELETE CASCADE,
+    created INTEGER NOT NULL, PRIMARY KEY (blocker,blocked)
+  ) STRICT;
+  CREATE INDEX blocks_blocked ON blocks(blocked);
+  CREATE TABLE communities (id TEXT PRIMARY KEY, name TEXT NOT NULL, about TEXT NOT NULL, notice TEXT, place INTEGER NOT NULL) STRICT;
+  INSERT INTO communities (id,name,about,place) VALUES
+    ('crossfit','CrossFit','Treinos do dia, técnica e evolução.',1),
+    ('musculacao','Musculação','Fichas, cargas e dúvidas de execução.',2),
+    ('corrida','Corrida','Ritmo, distância e companhia para correr.',3),
+    ('yoga','Yoga e Funcional','Mobilidade, força e respiração.',4),
+    ('calistenia','Calistenia','Barra, paralela e peso do corpo.',5);
+  CREATE TABLE community_members (
+    community TEXT NOT NULL REFERENCES communities ON DELETE CASCADE, user TEXT NOT NULL REFERENCES people ON DELETE CASCADE,
+    created INTEGER NOT NULL, PRIMARY KEY (community,user)
+  ) STRICT;
+  CREATE INDEX community_members_user ON community_members(user);
+  CREATE TABLE posts (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, user TEXT NOT NULL REFERENCES people ON DELETE CASCADE,
+    audience TEXT NOT NULL CHECK (audience IN ('public','friends','community')), community TEXT REFERENCES communities ON DELETE CASCADE,
+    text TEXT NOT NULL, photo TEXT, workout TEXT, removed INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX posts_user ON posts(user,seq);
+  CREATE INDEX posts_community ON posts(community,seq);
+  CREATE TABLE likes (post TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, user TEXT NOT NULL REFERENCES people ON DELETE CASCADE,
+    PRIMARY KEY (post,user)) STRICT;
+  CREATE TABLE saves (post TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, user TEXT NOT NULL REFERENCES people ON DELETE CASCADE,
+    PRIMARY KEY (user,post)) STRICT;
+  CREATE TABLE hides (post TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE, user TEXT NOT NULL REFERENCES people ON DELETE CASCADE,
+    PRIMARY KEY (user,post)) STRICT;
+  CREATE TABLE comments (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, post TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    user TEXT NOT NULL REFERENCES people ON DELETE CASCADE, text TEXT NOT NULL, removed INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX comments_post ON comments(post,seq);
+  CREATE TABLE comment_likes (comment TEXT NOT NULL REFERENCES comments(id) ON DELETE CASCADE,
+    user TEXT NOT NULL REFERENCES people ON DELETE CASCADE, PRIMARY KEY (comment,user)) STRICT;
+  CREATE TABLE stories (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, user TEXT NOT NULL REFERENCES people ON DELETE CASCADE,
+    audience TEXT NOT NULL CHECK (audience IN ('public','friends')), text TEXT NOT NULL, photo TEXT NOT NULL,
+    removed INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, expires INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX stories_user ON stories(user,expires);
+  CREATE TABLE story_views (story TEXT NOT NULL REFERENCES stories(id) ON DELETE CASCADE, user TEXT NOT NULL REFERENCES people ON DELETE CASCADE,
+    liked INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (story,user)) STRICT;
+  CREATE TABLE chats (
+    id TEXT PRIMARY KEY, pair TEXT UNIQUE, name TEXT, owner TEXT REFERENCES people ON DELETE SET NULL, created INTEGER NOT NULL
+  ) STRICT;
+  CREATE TABLE chat_members (
+    chat TEXT NOT NULL REFERENCES chats ON DELETE CASCADE, user TEXT NOT NULL REFERENCES people ON DELETE CASCADE,
+    since INTEGER NOT NULL, seen INTEGER NOT NULL, PRIMARY KEY (chat,user)
+  ) STRICT;
+  CREATE INDEX chat_members_user ON chat_members(user);
+  CREATE TABLE messages (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT, id TEXT NOT NULL UNIQUE, chat TEXT NOT NULL REFERENCES chats ON DELETE CASCADE,
+    user TEXT REFERENCES people ON DELETE CASCADE, text TEXT NOT NULL, photo TEXT, plan TEXT,
+    post TEXT REFERENCES posts(id) ON DELETE SET NULL, story TEXT REFERENCES stories(id) ON DELETE SET NULL,
+    removed INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX messages_chat ON messages(chat,seq);
+  CREATE TABLE shared_photos (
+    id TEXT PRIMARY KEY, user TEXT NOT NULL REFERENCES users ON DELETE CASCADE, size INTEGER NOT NULL, created INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX shared_photos_user ON shared_photos(user);
+  CREATE TABLE notices (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT NOT NULL REFERENCES people ON DELETE CASCADE,
+    kind TEXT NOT NULL, actor TEXT REFERENCES people ON DELETE CASCADE, post TEXT REFERENCES posts(id) ON DELETE CASCADE,
+    chat TEXT REFERENCES chats ON DELETE CASCADE, read INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX notices_user ON notices(user,seq);
+  CREATE TABLE reports (
+    id TEXT PRIMARY KEY, reporter TEXT REFERENCES people ON DELETE SET NULL, author TEXT NOT NULL REFERENCES people ON DELETE CASCADE,
+    kind TEXT NOT NULL, target TEXT NOT NULL, reason TEXT NOT NULL, note TEXT NOT NULL, copy TEXT NOT NULL,
+    state TEXT NOT NULL DEFAULT 'open', moderator TEXT, created INTEGER NOT NULL, closed INTEGER, UNIQUE (reporter,kind,target)
   ) STRICT;`];
 
 function openDatabase(dir) {
