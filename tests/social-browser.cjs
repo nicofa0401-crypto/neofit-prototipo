@@ -34,7 +34,9 @@ async function main() {
     await d.tab('comunidade');await d.sees('Treine com outras pessoas');
     if(name==='ana')await d.check('com-visitante');
     await d.click('account');await d.click('acSignup');
-    await d.page.fill('#acEmail',email);await d.page.fill('#acPassword',PASSWORD);await d.page.locator('#acForm .btn').click();
+    await d.page.fill('#acEmail',email);await d.page.fill('#acPassword',PASSWORD);
+    for(const box of await d.page.locator('.ac-consents input').all())await box.check();
+    await d.page.locator('#acForm .btn').click();
     await d.sees('Tudo sincronizado');
     if(name==='ana') {
       await d.tab('comunidade');await d.sees('confirme seu e-mail');

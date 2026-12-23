@@ -6,6 +6,7 @@ function mountAccount({SCREENS,AFTER,A,read,persist,render,go,back,tab,openSheet
   const top=title=>`<header class="nf-bar"><button aria-label="Voltar" data-act="back">${icon('voltar')}</button><h2>${title}</h2></header>`;
   const link=(act,symbol,title,sub='')=>`<button class="nf-entry" data-act="${act}">${icon(symbol)}
     <span>${title}${sub?`<small>${sub}</small>`:''}</span>${icon('avancar',18)}</button>`;
+  const legal=A.legalLinks();
   const count=(n,one,many)=>`${fmt(n)} ${n===1?one:many}`;
   const moment=time=>new Date(time).toLocaleString('pt-BR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   const replace=screen=>go(screen,{},{replace:true,anim:'fade'});
@@ -18,6 +19,14 @@ function mountAccount({SCREENS,AFTER,A,read,persist,render,go,back,tab,openSheet
   const form=(content,label,cls='')=>`<form id="acForm" class="stack ac-form">${content}
     <p id="acError" class="ac-error" role="alert" hidden></p><button class="btn bottom ${cls}">${label}</button></form>`;
   const RULE='<p>Use pelo menos 10 caracteres. Uma frase curta funciona bem.</p>';
+  // Nada vem marcado. O item de saúde fica separado porque pede um consentimento próprio.
+  const CONSENTS=[['terms','Li e aceito os <a href="termos.html" target="_blank" rel="noopener">termos de uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">política de privacidade</a>.'],
+    ['adult','Tenho 18 anos ou mais.'],
+    ['health','Autorizo guardar na conta meus treinos, refeições, metas e fotos. Eles podem revelar informações sobre a minha saúde e servem só para mostrar e sincronizar meus registros.']];
+  const consents=()=>`<fieldset class="ac-consents"><legend>Sua autorização</legend>${CONSENTS.map(([kind,text])=>
+    `<label class="ag-check"><input type="checkbox" name="${kind}" required><span>${text}</span></label>`).join('')}
+    <p>Sem conta, os registros ficam só neste navegador. Para retirar a autorização, exclua a conta.</p></fieldset>`;
+  const accept=()=>Object.fromEntries(CONSENTS.map(([kind])=>[kind,byId('acForm').elements[kind].checked]));
   // Impede dois envios e mostra a resposta do servidor ao lado do formulário.
   function submit(work) {
     const element=byId('acForm'), send=element.querySelector('.btn'), warning=byId('acError');
@@ -38,10 +47,11 @@ function mountAccount({SCREENS,AFTER,A,read,persist,render,go,back,tab,openSheet
   }
   SCREENS.criarConta=()=>page(top('Criar conta')+`<div><h1>Leve seus registros com você</h1>
       <p>Treinos, fichas, refeições, fotos e metas ficam guardados na sua conta. Outras pessoas do aplicativo não têm acesso a eles.</p></div>
-    ${form(emailField()+passwordField('acPassword','Senha',true)+RULE,'Criar conta')}
+    ${form(emailField()+passwordField('acPassword','Senha',true)+RULE+
+      (cloud.state.invite?'<label class="ag-field">Código de convite<input id="acInvite" autocomplete="off" autocapitalize="none" maxlength="60" required></label>':'')+consents(),'Criar conta')}
     ${button('acLogin','Já tenho conta','linklike')}`);
   AFTER.criarConta=()=>submit(async()=>{
-    await cloud.signup({email:byId('acEmail').value,password:byId('acPassword').value});
+    await cloud.signup({email:byId('acEmail').value,password:byId('acPassword').value,invite:byId('acInvite')?.value,accept:accept()});
     replace('conta');
   });
   SCREENS.entrar=()=>page(top('Entrar')+form(emailField(cloud.state.email)+passwordField('acPassword','Senha'),'Entrar')+
@@ -121,6 +131,8 @@ function mountAccount({SCREENS,AFTER,A,read,persist,render,go,back,tab,openSheet
         <p>${text?`Encontramos ${text} aqui.`:'Encontramos registros aqui.'} Se a conta já tiver um treino planejado para o mesmo dia, vale o da conta.</p></div>
         ${button('acMerge','Juntar à minha conta')}${button('acReplace','Usar só os dados da conta','sec')}${button('acCancel','Sair desta conta','linklike')}`;
     },
+    consent:()=>`<div><strong>${esc(cloud.state.email)}</strong><h1>Leia os termos para continuar</h1>
+      <p>Sua conta fica pausada até o aceite. Os registros deste navegador continuam aqui.</p></div>${form(consents(),'Aceitar e continuar')}`,
     linked() {
       const {email,user,busy}=cloud.state;
       const [title,detail]=progress(), settled=title==='Tudo sincronizado';
@@ -134,9 +146,11 @@ function mountAccount({SCREENS,AFTER,A,read,persist,render,go,back,tab,openSheet
   const home=()=>{const {mode,linked}=cloud.state;return linked && mode==='offline'?HOME.linked():HOME[mode]();};
   SCREENS.conta=()=>page(top('Conta e sincronização')+`<div id="acHome" class="stack">${home()}</div>
     ${copies()}
-    ${cloud.state.mode==='linked'?`<section><h2>Seus dados</h2>${link('acExport','lista','Exportar dados da conta','Tudo o que o servidor guarda sobre você')}
-      ${link('acLogout','voltar','Sair da conta')}${link('acDelete','pendente','Excluir conta')}</section>`:''}`);
-  AFTER.conta=()=>{byId('acFile').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)attempt(()=>openCopy(file));};};
+    ${['linked','consent'].includes(cloud.state.mode)?`<section><h2>Seus dados</h2>${link('acExport','lista','Exportar dados da conta','Tudo o que o servidor guarda sobre você')}
+      ${link('acLogout','voltar','Sair da conta')}${link('acDelete','pendente','Excluir conta')}</section>`:''}
+    <section><h2>Regras e privacidade</h2>${legal}</section>`);
+  const bindConsent=()=>{if(cloud.state.mode==='consent')submit(()=>cloud.consent(accept()));};
+  AFTER.conta=()=>{bindConsent();byId('acFile').onchange=e=>{const file=e.target.files[0];e.target.value='';if(file)attempt(()=>openCopy(file));};};
   let shown='';
   cloud.listen(()=>{
     if(!byId('acHome') || document.querySelector('.sheet'))return;
@@ -144,6 +158,8 @@ function mountAccount({SCREENS,AFTER,A,read,persist,render,go,back,tab,openSheet
     const {mode}=cloud.state;
     if(mode===shown) {
       const focused=document.activeElement?.dataset?.act;
+      // O formulário em preenchimento não pode ser refeito.
+      if(mode==='consent')return;
       byId('acHome').innerHTML=home();
       if(focused)byId('acHome').querySelector(`[data-act="${focused}"]`)?.focus({preventScroll:true});
     } else render('none');

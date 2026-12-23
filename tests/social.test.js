@@ -1,9 +1,9 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {randomUUID:uid}=require('node:crypto');
-const {startServer}=require('./server-helper.cjs');
+const {startServer,jpeg}=require('./server-helper.cjs');
 
-const JPEG=Buffer.from([0xff,0xd8,0xff,0xe0,1,2,3]);
+const JPEG=jpeg();
 async function setup(t,...names) {
   const server=await startServer();
   t.after(()=>server.stop());

@@ -134,6 +134,8 @@ let installer=null;
 addEventListener('beforeinstallprompt',event=>{event.preventDefault();installer=event;});
 const A={
   back, closeSheet:()=>closeSheet(),
+  legalLinks:()=>[['privacidade.html','Política de privacidade'],['termos.html','Termos de uso']].map(([href,label])=>
+    `<a class="nf-entry" href="${href}" target="_blank" rel="noopener"><img class="symbol" alt="" width="22" height="22" src="assets/icons/privado.svg"><span>${label}<small>Abre em outra página</small></span></a>`).join(''),
   canInstall:()=>/^https?:$/.test(location.protocol) && !matchMedia('(display-mode:standalone)').matches && !navigator.standalone,
   install:async()=>{
     if(installer) {const event=installer;installer=null;await event.prompt();return;}

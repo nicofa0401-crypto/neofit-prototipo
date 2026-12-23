@@ -8,17 +8,18 @@ const {createApp}=require('../server/app.js');
 const freePort=()=>new Promise(resolve=>{
   const probe=net.createServer().listen(0,'127.0.0.1',()=>{const {port}=probe.address();probe.close(()=>resolve(port));});
 });
-async function startServer({dir,port}={}) {
+async function startServer({dir,port,...options}={}) {
   dir??=await fs.mkdtemp(path.join(os.tmpdir(),'neofit-'));
+  const accept={terms:true,adult:true,health:true};
   port??=await freePort();
   const mails=[];
   const url=`http://localhost:${port}`;
-  const app=createApp({dir,publicUrl:url,mailer:{real:true,send:async mail=>{mails.push(mail);}}});
+  const app=createApp({dir,publicUrl:url,...options,mailer:{real:true,send:async mail=>{mails.push(mail);}}});
   await new Promise(resolve=>app.server.listen(port,'127.0.0.1',resolve));
   // Conta pronta para a comunidade, com o e-mail confirmado.
   async function member(handle,{visibility='public',profile=true}={}) {
     const call=client(url), email=handle+'@exemplo.com';
-    await call('signup',{body:{email,password:'uma frase bem comprida'}});
+    await call('signup',{body:{email,password:'uma frase bem comprida',accept}});
     app.db.run('UPDATE users SET verified=1 WHERE email=?',email);
     if(profile)await call('social/me',{body:{handle,name:handle[0].toUpperCase()+handle.slice(1),bio:'Bio de '+handle,visibility}});
     const {user}=(await call('session')).data;
@@ -43,4 +44,6 @@ function client(url) {
     return {status:response.status,data,buffer,headers:response.headers};
   };
 }
-module.exports={startServer,client};
+// Menor estrutura que o servidor reconhece como foto, com ou sem blocos extras.
+const jpeg=(...extra)=>Buffer.concat([Buffer.from('ffd8','hex'),...extra,Buffer.from('ffc0000b080001000101011100ffda0008010100003f00'+'aa'+'ffd9','hex')]);
+module.exports={startServer,client,jpeg};

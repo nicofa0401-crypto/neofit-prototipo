@@ -64,8 +64,8 @@ function mountCommunity({SCREENS,AFTER,A,read,persist,render,go,back,tab,openShe
     if(status==='offline' || mode==='offline')return `<div class="so-empty"><h1>Sem conexão</h1><p>A comunidade precisa de internet. Seus treinos e refeições continuam funcionando.</p></div>
       ${button('soReload','Tentar de novo','sec')}`;
     return `<div class="so-empty">${icon('comunidade',52)}<h1>Treine com outras pessoas</h1>
-      <p>${mode==='local'?'A comunidade funciona quando o NeoFit é aberto pelo endereço do servidor.':'Entre na sua conta para publicar, conversar e participar de grupos.'}</p></div>
-      ${button('account',mode==='local'?'Saber mais':'Entrar ou criar conta')}`;
+      <p>${mode==='consent'?'Falta aceitar os termos atuais na sua conta.':mode==='local'?'A comunidade funciona quando o NeoFit é aberto pelo endereço do servidor.':'Entre na sua conta para publicar, conversar e participar de grupos.'}</p></div>
+      ${button('account',mode==='local'?'Saber mais':mode==='consent'?'Abrir minha conta':'Entrar ou criar conta')}`;
   }
   const bellText=({notices})=>'Notificações'+(notices?', '+count(notices,'nova','novas'):'');
   const bellLabel=badges=>`aria-label="${bellText(badges)}"`;
@@ -76,8 +76,8 @@ function mountCommunity({SCREENS,AFTER,A,read,persist,render,go,back,tab,openShe
     const ready=social.state.status==='ready', {badges}=social.state;
     const head=`<header class="nf-bar"><h1>Comunidade</h1>${ready?`<button data-act="bell" class="so-bell" ${bellLabel(badges)}>${bell(badges)}</button><button aria-label="Buscar pessoas" data-act="soSearch">${icon('busca',25)}</button>`:''}</header>`;
     if(!ready)return page(head+gate(),'with-tabs so-home');
-    return page(`${head}<div class="so-tabs" role="tablist">${[['feed','Feed'],['chat','Chat'],['grupos','Grupos']].map(([key,label])=>
-      `<button role="tab" aria-selected="${section===key}" data-act="soSection" data-k="${key}">${key==='chat'?chatTab(badges):label}</button>`).join('')}</div>
+    return page(`${head}<div class="so-tabs" role="group" aria-label="Partes da comunidade">${[['feed','Feed'],['chat','Chat'],['grupos','Grupos']].map(([key,label])=>
+      `<button aria-pressed="${section===key}" data-act="soSection" data-k="${key}">${key==='chat'?chatTab(badges):label}</button>`).join('')}</div>
       <div id="soMain" class="stack">${WAIT}</div>`,'with-tabs so-home');
   };
   AFTER.comunidade=()=>{

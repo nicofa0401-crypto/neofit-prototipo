@@ -4,9 +4,9 @@ function mountCloud({read,persist,idle,refresh,fresh,photosOf,wipe}) {
   const KEY='neofit-sync', BATCH=100, R=Records;
   const online=/^https?:$/.test(location.protocol);
   const listeners=new Set();
-  // local: sem servidor · guest: sem conta · choice: conta aberta e dados por juntar · linked · expired
+  // local: sem servidor · guest: sem conta · choice: conta aberta e dados por juntar · consent: falta aceitar os termos · linked · expired
   const FULL='Falta espaço neste navegador para receber os dados da conta.';
-  let mode=online?'loading':'local', user=null, canMail=true;
+  let mode=online?'loading':'local', user=null, canMail=true, invite=false;
   let busy=false, problem='', timer, again=false, deferred=false;
   let raw=null, meta=null, seen=null;
 
@@ -25,6 +25,7 @@ function mountCloud({read,persist,idle,refresh,fresh,photosOf,wipe}) {
     }
     const {error,code}=await response.json().catch(()=>({}));
     if(response.status===401 && code==='session')expire();
+    if(response.status===403 && code==='consent' && user) {user={...user,accepted:false};set('consent');}
     throw new ApiError(error || 'O servidor não respondeu como esperado.',response.status,code);
   }
 
@@ -248,6 +249,7 @@ function mountCloud({read,persist,idle,refresh,fresh,photosOf,wipe}) {
   async function opened(owner) {
     user=owner;
     const known=load();
+    if(!owner.accepted)return set('consent');
     if(known?.user===owner.id) {set('linked');schedule(100);return;}
     if(!known && !summary().any)return link(owner.rev?'replace':'merge');
     set('choice');
@@ -288,7 +290,7 @@ function mountCloud({read,persist,idle,refresh,fresh,photosOf,wipe}) {
     try {
       const answer=await api('session');
       if(!answer.neofit)return set('local');
-      canMail=answer.canMail;
+      canMail=answer.canMail;invite=!!answer.invite;
       if(answer.user)await opened(answer.user);
       else expire();
     } catch(error) {
@@ -317,7 +319,7 @@ function mountCloud({read,persist,idle,refresh,fresh,photosOf,wipe}) {
     unlink();
     await wipe();
   }
-  const label=()=>({local:'Só neste navegador',guest:'Entrar ou criar conta',choice:'Escolha o que fazer com os registros',
+  const label=()=>({local:'Só neste navegador',guest:'Entrar ou criar conta',choice:'Escolha o que fazer com os registros',consent:'Leia e aceite os termos',
     expired:'Entre de novo',loading:''})[mode] ?? (load()?.email || 'Sem conexão');
   function start() {
     if(!online)return;
@@ -333,12 +335,12 @@ function mountCloud({read,persist,idle,refresh,fresh,photosOf,wipe}) {
   }
 
   return {start,sync,changed,api,link,logout,remove,cancelChoice,forget,unlink,label,summary,pending,connect,
-    signup:body=>enter('signup',body),login:body=>enter('login',body),reset:body=>enter('reset',body),
+    signup:body=>enter('signup',body),login:body=>enter('login',body),consent:accept=>enter('consent',{accept}),reset:body=>enter('reset',body),
     // Um arquivo restaurado vale mais que o registro atual e segue para a conta como edição nova.
     touch:()=>{seen=null;refused.clear();lost.clear();changed();},
     listen:f=>listeners.add(f),
     get state() {
-      return {mode,user,canMail,busy,problem,linked:mode==='linked' || !!meta,email:user?.email ?? meta?.email,last:meta?.last ?? 0,
+      return {mode,user,canMail,invite,busy,problem,linked:mode==='linked' || !!meta,email:user?.email ?? meta?.email,last:meta?.last ?? 0,
         other:mode==='choice' && !!meta};
     }};
 }

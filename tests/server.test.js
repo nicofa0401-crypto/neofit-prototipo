@@ -2,11 +2,12 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const path=require('node:path');
-const {startServer,client}=require('./server-helper.cjs');
+const {startServer,client,jpeg}=require('./server-helper.cjs');
 const {createBackup,restoreBackup,list}=require('../server/backup.js');
 
 const PASSWORD='uma frase bem comprida';
-const JPEG=Buffer.from([0xff,0xd8,0xff,0xe0,1,2,3]);
+const accept={terms:true,adult:true,health:true};
+const JPEG=jpeg();
 const profile=name=>({name,bio:''});
 const meal=(id,photo=null)=>({id,day:'2026-12-22',type:'Almoço',desc:'Arroz',time:'',kcal:null,prot:null,carb:null,fat:null,photo});
 async function setup(t) {
@@ -14,7 +15,7 @@ async function setup(t) {
   t.after(()=>server.stop());
   const join=async(email,password=PASSWORD)=>{
     const call=client(server.url);
-    assert.equal((await call('signup',{body:{email,password}})).status,200);
+    assert.equal((await call('signup',{body:{email,password,accept}})).status,200);
     return call;
   };
   return {...server,server,join};
@@ -27,9 +28,9 @@ test('cadastro, entrada e saída',async t=>{
   const a=await join('Ana@Exemplo.com ');
   assert.equal((await a('session')).data.user.email,'ana@exemplo.com');
   const other=client(url);
-  assert.equal((await other('signup',{body:{email:'ana@exemplo.com',password:PASSWORD}})).status,409);
-  assert.equal((await other('signup',{body:{email:'b@exemplo.com',password:'curta'}})).status,400);
-  assert.equal((await other('signup',{body:{email:'b@exemplo.com',password:'aaaaaaaaaaaa'}})).status,400);
+  assert.equal((await other('signup',{body:{email:'ana@exemplo.com',password:PASSWORD,accept}})).status,409);
+  assert.equal((await other('signup',{body:{email:'b@exemplo.com',password:'curta',accept}})).status,400);
+  assert.equal((await other('signup',{body:{email:'b@exemplo.com',password:'aaaaaaaaaaaa',accept}})).status,400);
   const wrong=await other('login',{body:{email:'ana@exemplo.com',password:'errada'}});
   const unknown=await other('login',{body:{email:'nao@exemplo.com',password:'errada'}});
   assert.equal(wrong.status,401);
@@ -178,8 +179,8 @@ test('backup restaura registros e fotos sem trazer contas excluídas',async t=>{
   const backups=path.join(first.dir,'backups');
   t.after(()=>fs.rm(first.dir,{recursive:true,force:true}));
   const a=client(first.url), b=client(first.url);
-  await a('signup',{body:{email:'a@exemplo.com',password:PASSWORD}});
-  await b('signup',{body:{email:'b@exemplo.com',password:PASSWORD}});
+  await a('signup',{body:{email:'a@exemplo.com',password:PASSWORD,accept}});
+  await b('signup',{body:{email:'b@exemplo.com',password:PASSWORD,accept}});
   await a('photos/p1',{raw:JPEG});
   await send(a,change('meal:m1',meal('m1','p1')));
   const {epoch}=(await a('sync')).data;

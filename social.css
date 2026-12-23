@@ -38,7 +38,7 @@
 
 .so-tabs { display:grid; grid-template-columns:repeat(3,1fr); border-bottom:1px solid var(--line) }
 .so-tabs button { min-height:46px; color:var(--muted); font-size:15px; border-bottom:3px solid transparent; margin-bottom:-1px }
-.so-tabs [aria-selected=true] { color:var(--text); border-color:var(--accent-2) }
+.so-tabs [aria-pressed=true] { color:var(--text); border-color:var(--accent-2) }
 .so-badge { display:inline-grid; place-items:center; min-width:22px; height:22px; padding:0 6px; margin-left:6px; border-radius:11px; background:var(--lime); color:#17171c; font-size:12px }
 .so-bell { position:relative }
 .so-bell i,.tab .tab-dot { position:absolute; width:9px; height:9px; border-radius:50%; background:var(--lime) }

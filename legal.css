@@ -1,0 +1,15 @@
+:root { color-scheme:dark }
+body { margin:0; background:#101015; color:#e8e6f2; font:17px/1.6 Inter,system-ui,sans-serif }
+main { max-width:680px; margin:auto; padding:24px 20px max(48px,env(safe-area-inset-bottom)); overflow-wrap:anywhere }
+h1,h2 { font-family:Manrope,system-ui,sans-serif; line-height:1.25; color:#faf9fd }
+h1 { font-size:30px; margin:20px 0 4px }
+h2 { font-size:20px; margin:36px 0 8px }
+p { margin:0 0 12px }
+li+li { margin-top:8px }
+a { color:#bba6ff }
+a:focus-visible { outline:2px solid #bba6ff; outline-offset:3px }
+.back { display:inline-block; padding:10px 0 }
+small { color:#b5b4c4; font-size:14px }
+mark { background:#ffd479; color:#241a00; padding:0 4px; border-radius:4px }
+.stage-test::after { content:'Versão de teste'; position:fixed; top:0; left:50%; transform:translateX(-50%); padding:2px 12px; background:#ffd479;
+  color:#241a00; font:700 11px/1.4 system-ui,sans-serif }

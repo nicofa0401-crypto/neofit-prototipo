@@ -169,7 +169,7 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
       ['Privado','Só amigos encontram você na busca','privado']].map(([label,desc,symbol])=>`<label class="nf-entry">${icon(symbol)}
         <span>${label}<small>${desc}</small></span><input type="radio" name="visibility" value="${label}" ${read().privacy===label?'checked':''}></label>`).join('')}</div>
     ${button('savePrivacy','Salvar privacidade','bottom')}`);
-  SCREENS.guide=()=>page(top('Ajuda e tour')+`<div>${link('intro','iniciar','Rever o tour')}
+  SCREENS.guide=()=>page(top('Ajuda e tour')+`<div>${link('intro','iniciar','Rever o tour')+A.legalLinks()}
     ${[['Como planejo outro dia?','No Treino, abra o calendário, escolha a data e toque em Ver dia. Monte uma ficha ou use um treino salvo.'],
        ['Como recupero um treino?','Volte para hoje e toque em Retomar treino. Para repor uma falta, abra a data pendente e escolha os exercícios.'],
        ['O que conta para a sequência?','Uma ou mais sessões concluídas na semana. Treinos parciais ficam no histórico e não contam para a sequência.'],

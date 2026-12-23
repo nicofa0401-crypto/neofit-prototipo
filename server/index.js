@@ -1,10 +1,16 @@
 const {createApp}=require('./app.js');
 const {createBackup,list}=require('./backup.js');
-const config=require('./config.js');
+const {readConfig,findProblems,...config}=require('./config.js');
+
+const problems=findProblems(config);
+if(problems.length) {
+  console.error(['O servidor não abriu porque a configuração está incompleta.',...problems].join('\n- '));
+  process.exit(1);
+}
 
 const app=createApp(config);
 app.server.listen(config.port,config.host,()=>{
-  console.log(`NeoFit em ${config.publicUrl}`);
+  console.log(`NeoFit em ${config.publicUrl} (${config.stage})`);
   if(!config.smtpUrl)console.log(config.publicUrl.startsWith('https:')
     ?'SMTP_URL não definido. A recuperação de senha por e-mail está desligada.'
     :`Sem SMTP_URL, os e-mails de teste ficam em ${config.dir}`);

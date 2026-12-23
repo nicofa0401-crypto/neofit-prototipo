@@ -7,6 +7,7 @@ const COST={N:32768,r:8,p:3}, SIZE=32;
 const DAY=864e5, SESSION=60*DAY;
 const LIFE={reset:30*6e4,verify:3*DAY};
 const digest=token=>createHash('sha256').update(String(token)).digest('hex');
+const sameText=(a,b)=>typeof a==='string' && timingSafeEqual(Buffer.from(digest(a.trim())),Buffer.from(digest(b)));
 const newToken=()=>randomBytes(32).toString('base64url');
 
 async function hashPassword(password) {
@@ -64,4 +65,4 @@ function limiter() {
     clean(now=Date.now()) {for(const [key,{until}] of hits)if(until<now)hits.delete(key);}
   };
 }
-module.exports={hashPassword,checkPassword,decoy,openSession,findSession,createCode,useCode,limiter,digest};
+module.exports={hashPassword,checkPassword,decoy,openSession,findSession,createCode,useCode,limiter,digest,sameText};

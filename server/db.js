@@ -116,6 +116,11 @@ const STEPS=[`
     id TEXT PRIMARY KEY, reporter TEXT REFERENCES people ON DELETE SET NULL, author TEXT NOT NULL REFERENCES people ON DELETE CASCADE,
     kind TEXT NOT NULL, target TEXT NOT NULL, reason TEXT NOT NULL, note TEXT NOT NULL, copy TEXT NOT NULL,
     state TEXT NOT NULL DEFAULT 'open', moderator TEXT, created INTEGER NOT NULL, closed INTEGER, UNIQUE (reporter,kind,target)
+  ) STRICT;`,
+  // Cada aceite guarda a versão do texto que a pessoa leu.
+  `CREATE TABLE consents (
+    user TEXT NOT NULL REFERENCES users ON DELETE CASCADE, kind TEXT NOT NULL CHECK (kind IN ('terms','adult','health')),
+    version TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user,kind,version)
   ) STRICT;`];
 
 function openDatabase(dir) {

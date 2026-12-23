@@ -11,6 +11,7 @@ const {createSharedPhotos}=require('./shared-photos.js');
 const {createSocial}=require('./social.js');
 const auth=require('./auth.js');
 const {createAssets}=require('./assets.js');
+const policy=require('./policy.js');
 const {recordDeletion}=require('./backup.js');
 const {randomUUID}=require('node:crypto');
 
@@ -24,7 +25,8 @@ const HEADERS={
     'font-src https://fonts.gstatic.com',"img-src 'self' blob: data:","object-src 'none'","base-uri 'none'",
     "form-action 'self'","frame-ancestors 'none'"].join('; '),
   'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cross-Origin-Opener-Policy':'same-origin',
-  'Cross-Origin-Resource-Policy':'same-origin'
+  'Cross-Origin-Resource-Policy':'same-origin',
+  'Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()'
 };
 const MINUTE=6e4, JSON_MAX=4*1024*1024;
 
@@ -34,11 +36,12 @@ class Refusal extends Error {
 const refuse=(status,message,code)=>{throw new Refusal(status,message,code);};
 
 function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',from='NeoFit <nao-responda@localhost>',trustProxy=false,
+  stage='local',owner='',contact='',invite='',
   mailer=createMailer({smtpUrl,from,dir})}) {
   const db=openDatabase(dir);
   const photos=createPhotos(db,dir);
   const limits=auth.limiter();
-  const assets=createAssets();
+  const assets=createAssets(html=>policy.fill(html,{owner,contact,stage}));
   const origin=new URL(publicUrl).origin;
   const secure=origin.startsWith('https:');
   const cookieName=secure?'__Host-neofit':'neofit';
@@ -87,7 +90,7 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
     if(new Set(value).size<4 || value.toLowerCase()===email)refuse(400,'Escolha uma senha mais difícil de adivinhar.','password');
     return value;
   }
-  const profile=user=>({id:user.id,email:user.email,verified:!!user.verified,rev:user.rev,canMail});
+  const profile=user=>({id:user.id,email:user.email,verified:!!user.verified,rev:user.rev,canMail,accepted:policy.accepted(db,user.id)});
   const userById=id=>db.get('SELECT * FROM users WHERE id=?',id);
   async function confirmPassword(session,password) {
     limit('confirm:'+session.user,10,15);
@@ -108,16 +111,23 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
 
   /* ---------- rotas ---------- */
   const open={
-    'GET /api/session':({session})=>({neofit:true,canMail,user:session?profile({...session,id:session.user}):null}),
+    'GET /api/health':()=>{db.get('SELECT 1 FROM info');return {ok:true};},
+    'GET /api/session':({session})=>({neofit:true,canMail,invite:!!invite,user:session?profile({...session,id:session.user}):null}),
     async 'POST /api/signup'({req,res,ip}) {
       limit('signup:'+ip,10,60);
       const data=await readJson(req);
       const email=readEmail(data.email), password=readNewPassword(data.password,email);
+      if(invite && !auth.sameText(data.invite,invite))refuse(403,'Confira o código de convite.','invite');
+      if(!policy.complete(data.accept))refuse(400,'Confirme os três itens para criar a conta.','consent');
       const taken=()=>refuse(409,'Já existe uma conta com esse e-mail. Entre ou crie uma nova senha.','taken');
       if(db.get('SELECT 1 FROM users WHERE email=?',email))taken();
       const user={id:randomUUID(),email,verified:0,rev:0};
       const hash=await auth.hashPassword(password);
-      const {changes}=db.run('INSERT INTO users (id,email,password,created) VALUES (?,?,?,?) ON CONFLICT DO NOTHING',user.id,email,hash,Date.now());
+      const changes=db.transaction(()=>{
+        const {changes}=db.run('INSERT INTO users (id,email,password,created) VALUES (?,?,?,?) ON CONFLICT DO NOTHING',user.id,email,hash,Date.now());
+        if(changes)policy.record(db,user.id);
+        return changes;
+      });
       if(!changes)taken();
       sendVerification(user);
       return enter(req,res,user);
@@ -171,7 +181,14 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
       return {};
     }
   };
+  // Sem o aceite da versão atual, a pessoa ainda pode sair, exportar e excluir.
+  const BEFORE_CONSENT=new Set(['logout','consent','password','devices','devices/revoke','verify/send','account/export','account/delete'].map(n=>'/api/'+n));
   const personal={
+    async 'POST /api/consent'({req,session}) {
+      if(!policy.complete((await readJson(req)).accept))refuse(400,'Confirme os três itens para continuar.','consent');
+      policy.record(db,session.user);
+      return {user:profile(userById(session.user))};
+    },
     async 'POST /api/logout'({session,res}) {
       db.run('DELETE FROM sessions WHERE hash=?',session.hash);
       live.verify(session.user);
@@ -228,7 +245,7 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
       const items=async function*() {
         const devices=db.all('SELECT agent,created,seen FROM sessions WHERE user=?',user.id);
         yield `{"app":"neofit","format":1,"exportedAt":${Date.now()},"account":${JSON.stringify(
-          {email:user.email,verified:!!user.verified,created:user.created,devices})},"records":[`;
+          {email:user.email,verified:!!user.verified,created:user.created,devices,consents:policy.history(db,user.id)})},"records":[`;
         let first=true;
         for(const {key,value,at} of db.all('SELECT key,value,at FROM records WHERE user=? AND value IS NOT NULL ORDER BY rev',user.id)) {
           yield `${first?'':','}{"key":${JSON.stringify(key)},"at":${at},"value":${value}}`;
@@ -297,7 +314,9 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
     res.end(req.method==='HEAD'?undefined:data);
   }
   async function handle(req,res) {
-    const url=new URL(req.url,origin);
+    // Um endereço como //outro/app.js não pode trocar o host lido aqui.
+    if(!req.url.startsWith('/') || !URL.canParse(origin+req.url))refuse(400,'Pedido inválido.');
+    const url=new URL(origin+req.url);
     if(!url.pathname.startsWith('/api/'))return asset(url,req,res);
     // Outro site não consegue mandar este cabeçalho sem autorização do navegador.
     if(req.method!=='GET' && (req.headers['x-neofit']!=='1' || (req.headers.origin && req.headers.origin!==origin)))
@@ -312,6 +331,8 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
       action=picture?context=>photo({...context,id:picture[1]}):Object.hasOwn(personal,name)?personal[name]:refuse(404,'Pedido desconhecido.');
       if(!session)refuse(401,'Entre na sua conta para continuar.','session');
     }
+    if(session && !Object.hasOwn(open,name) && !BEFORE_CONSENT.has(url.pathname) && !policy.accepted(db,session.user))
+      refuse(403,'Leia e aceite os termos atuais para continuar.','consent');
     const answer=await action(context);
     if(answer===undefined)return;
     const text=JSON.stringify(answer);
@@ -320,6 +341,7 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
   }
   const server=http.createServer((req,res)=>{
     for(const [name,value] of Object.entries(HEADERS))res.setHeader(name,value);
+    if(stage==='homologacao')res.setHeader('X-Robots-Tag','noindex, nofollow');
     if(secure)res.setHeader('Strict-Transport-Security','max-age=31536000');
     handle(req,res).catch(error=>{
       if(!(error instanceof Refusal))console.error(`${req.method} ${req.url.split('?')[0]}:`,error);
@@ -330,6 +352,7 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
     });
   });
   server.requestTimeout=120000;
+  server.headersTimeout=20000;
   async function clean(now=Date.now()) {
     limits.clean(now);
     db.run('DELETE FROM sessions WHERE expires<?',now);

@@ -77,7 +77,9 @@ async function main() {
 
     // Cadastro com consentimento para juntar
     await a.account();await a.click('acSignup');await a.check('conta-criar');
-    await a.page.fill('#acEmail',EMAIL);await a.page.fill('#acPassword','aaaaaaaaaaaa');await a.page.locator('#acForm .btn').click();
+    await a.page.fill('#acEmail',EMAIL);await a.page.fill('#acPassword','aaaaaaaaaaaa');
+    assert.equal(await a.page.locator('.ac-consents input:checked').count(),0);
+    for(const box of await a.page.locator('.ac-consents input').all())await box.check();await a.page.locator('#acForm .btn').click();
     await a.page.waitForSelector('#acError:not([hidden])');await a.check('conta-erro');
     await credentials(a);
     await a.sees('Juntar os registros');await a.check('conta-juntar');
@@ -173,7 +175,7 @@ async function main() {
 
     // Outra conta no mesmo navegador não recebe os registros da primeira
     const other=client(url);
-    await other('signup',{body:{email:'bia@exemplo.com',password:PASSWORD}});
+    await other('signup',{body:{email:'bia@exemplo.com',password:PASSWORD,accept:{terms:true,adult:true,health:true}}});
     await b.context.clearCookies();await b.page.reload();await b.account();await b.click('acLogin');
     await b.page.fill('#acEmail','bia@exemplo.com');await b.page.fill('#acPassword',PASSWORD);await b.page.locator('#acForm .btn').click();
     await b.sees('registros de outra conta');await b.check('conta-outra');

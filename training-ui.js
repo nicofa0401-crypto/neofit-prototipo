@@ -35,7 +35,7 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
           ${icon(symbol)}<span><b>${title}</b><small>${desc}</small></span>
           <i class="tog ${state.parts[key]?'on':''}"></i>
         </button>`).join('')}</div>
-      <p class="hint">Mude suas escolhas em Perfil e Configurações.</p>
+      <p class="hint">Mude suas escolhas em Perfil e Configurações. Veja a <a href="privacidade.html" target="_blank" rel="noopener">política de privacidade</a>.</p>
       ${button('tourEnd','Começar','bottom')}`,'stack');
   };
   SCREENS.intro = () => body(`${header('Como usar','')}

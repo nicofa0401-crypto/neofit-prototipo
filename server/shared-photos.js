@@ -2,6 +2,7 @@
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {randomUUID}=require('node:crypto');
+const {cleanJpeg}=require('./jpeg.js');
 const {VISIBLE_POST,VISIBLE_STORY,BLOCKED}=require('./social-rules.js');
 
 const MAX=3*1024*1024, QUOTA=300*1024*1024, DAY=864e5;
@@ -17,8 +18,9 @@ function createSharedPhotos(db,dir) {
   return {
     MAX,used,
     owns:(user,id)=>!!db.get('SELECT 1 FROM shared_photos WHERE id=? AND user=?',id,user),
-    async save(user,data) {
-      if(data.length<4 || data.readUIntBE(0,3)!==0xffd8ff)return {problem:'type'};
+    async save(user,raw) {
+      const data=cleanJpeg(raw);
+      if(!data)return {problem:'type'};
       if(db.get('SELECT COALESCE(SUM(size),0) total FROM shared_photos WHERE user=?',user).total+data.length>QUOTA)return {problem:'quota'};
       const id=randomUUID();
       await fs.mkdir(path.dirname(file(user,id)),{recursive:true});

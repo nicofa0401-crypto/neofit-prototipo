@@ -2,6 +2,7 @@
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const {randomUUID}=require('node:crypto');
+const {cleanJpeg}=require('./jpeg.js');
 
 const MAX=3*1024*1024, QUOTA=300*1024*1024, DAY=864e5;
 const PHOTO_ID=/^[\w-]{1,80}$/;
@@ -13,9 +14,10 @@ function createPhotos(db,dir) {
   const used=(user,id)=>!!db.get(`SELECT 1 FROM records WHERE user=? AND key>='meal:' AND key<'meal;'
     AND value IS NOT NULL AND json_extract(value,'$.photo')=? LIMIT 1`,user,id);
   const find=(user,id)=>db.get('SELECT * FROM photos WHERE user=? AND id=?',user,id);
-  async function save(user,id,data) {
-    // O aplicativo só envia JPEG já redesenhado, sem metadados da câmera.
-    if(data.length<4 || data.readUIntBE(0,3)!==0xffd8ff)return 'type';
+  async function save(user,id,raw) {
+    // O aplicativo já redesenha a foto. O servidor confere, porque outro programa pode enviar o original.
+    const data=cleanJpeg(raw);
+    if(!data)return 'type';
     const total=db.get('SELECT COALESCE(SUM(size),0) total FROM photos WHERE user=? AND id<>?',user,id).total;
     if(total+data.length>QUOTA)return 'quota';
     await fs.mkdir(folder(user),{recursive:true});
