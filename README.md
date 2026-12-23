@@ -25,7 +25,10 @@ Consulte [PLANO.md](PLANO.md) para ver a ordem das entregas, as páginas de refe
 - Para repor um treino passado sem sessão, escolha os exercícios pendentes e o destino. Revise a lista antes de confirmar. A reposição acrescenta os itens ao treino de hoje ou de uma data futura sem sessão e mantém o registro da origem. Sessões parciais permanecem no histórico.
 - Ajuste cargas e repetições, confirme cada série e controle o intervalo. Pausar permite continuar, salvar e sair, encerrar parcialmente após uma série ou descartar. O tempo continua correndo se apenas fechar a página com uma sessão ativa.
 - Consulte ou corrija as séries em Histórico de treinos. Encerramentos parciais ficam identificados. O resumo semanal conta dias com pelo menos uma conclusão.
-- Nutrição, comunidade e partes do perfil ainda usam a interface e os dados de demonstração. Não há contas, sincronização ou publicações em servidor. A retrospectiva continua no protótipo visual.
+- Em Perfil, toque no nome para personalizá-lo. Os indicadores usam o histórico local. Cada treino concluído conta uma vez e várias sessões na mesma data somam um dia ativo. A sequência conta semanas consecutivas de segunda a domingo com treino concluído. A semana atual pode continuar a sequência até domingo.
+- Em Meu progresso, escolha o exercício, o equipamento e as repetições. O gráfico mostra a maior carga semanal nas últimas seis semanas ou nos três meses de calendário mais recentes, incluindo o atual. Em um ano, mostra os máximos dos últimos doze meses de calendário. Períodos sem carga ficam em branco. A primeira marca é a referência. Para revisar uma série, abra a data na lista abaixo do gráfico.
+- Em Treinos salvos, marque a estrela para favoritar uma ficha. Nos ajustes, desativar uma área mantém seus dados. A opção Privacidade registra uma preferência local. Recomeçar exige confirmação e apaga os dados do NeoFit neste navegador.
+- Nutrição e comunidade ainda usam dados de demonstração. As publicações criadas aqui ficam no navegador. Anexos da comunidade duram até recarregar a página. Não há contas, sincronização nem publicações em servidor. A retrospectiva continua no protótipo visual.
 - Os registros ficam no armazenamento local do navegador, por origem. Para manter o histórico, use o mesmo endereço e perfil. Evite duas abas simultâneas. Limpar os dados ou reiniciar o protótipo apaga os registros.
 
 ## Estrutura e testes
@@ -35,14 +38,16 @@ A aplicação não exige instalação. O navegador busca Manrope e Inter no Goog
 - index.html e app.js montam a navegação e integram os módulos anteriores.
 - workout.js implementa as regras de sessão. training-ui.js apresenta o fluxo e dispara ações.
 - agenda.js reúne as regras de datas, fichas e reposições. agenda-ui.js apresenta calendário, editor e biblioteca.
-- styles.css, training.css e agenda.css definem os estilos. assets contém as fotos e os símbolos do redesenho. img guarda os recursos anteriores.
+- progress.js calcula indicadores e séries do gráfico. profile-ui.js apresenta o perfil, as conquistas, o progresso e os ajustes.
+- styles.css, training.css, agenda.css e profile.css definem os estilos. assets contém as fotos e os símbolos do redesenho. img guarda os recursos anteriores.
 
 Rode os testes de domínio com Node.js 22 ou superior. Para a jornada em navegador, disponibilize o pacote Playwright e o Microsoft Edge ou indique outro canal Chromium pela variável BROWSER_CHANNEL. O teste abre um perfil temporário, sem alterar os registros do usuário.
 
 ```sh
-node --test tests/workout.test.js tests/agenda.test.js
+node --test tests/workout.test.js tests/agenda.test.js tests/progress.test.js
 node tests/browser.cjs
 node tests/agenda-browser.cjs
+node tests/profile-browser.cjs
 ```
 
 ## Créditos

@@ -1,6 +1,6 @@
 // Interface de treino. Os dados ficam no mesmo armazenamento da aplicação.
 function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, openSheet,
-  closeSheet, toast, read, persist, library, templates, render}) {
+  closeSheet, toast, read, persist, library, templates, resetApp, render}) {
   const W = Workout;
   const icon = (name,size=22) => `<img class="symbol" alt="" width="${size}" height="${size}" src="assets/icons/${name}.svg">`;
   const brand = '<span class="brand"><i></i>NeoFit</span>';
@@ -52,6 +52,9 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
   mountAgenda({SCREENS,AFTER,A,esc,fmt,go,back,openSheet,closeSheet,toast,read,persist,
     library,templates,render,icon,button,row,body,photo,dayName,total,weekdays,selectedDay,
     select:key=>{selected=key;tab('treino');}});
+
+  mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go,back,openSheet,
+    esc,fmt,icon,button,body,dayName});
 
   function dates() {
     return G.week(selectedDay()).map((key,i)=>({...G.entry(read(),key),short:weekdays[i]}));
@@ -206,7 +209,7 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
     go('resumo');
   }
   Object.assign(A,{
-    intro:()=>go('intro'),help:()=>go('intro'),trail:()=>go('trilha'),
+    intro:()=>go('intro'),help:()=>go('guide'),trail:()=>go('trilha'),
     history:()=>go('historico'),
     today:()=>{selected=null;tab('treino');},
     selectDate:el=>{selected=el.dataset.key;render('none');},

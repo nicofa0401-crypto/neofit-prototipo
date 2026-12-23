@@ -1,0 +1,62 @@
+.pf .nf-bar h1,.pf-person span,.pf .nf-entry .pf-plan { flex:1 }
+.pf .nf-bar h2 { line-height:1.2 }
+.pf .nf-bar h1+button { margin-right:-10px }
+.pf strong,.pf-meter b,.pf-between button { color:var(--accent-2) }
+.pf section h1,.pf h2+p,.pf h1+p,.pf strong+p,.pf p+small,.pf .nf-entry+small { margin-top:12px }
+.pf .nf-stats { border:0; padding:3px 0 21px; border-bottom:1px solid var(--line); gap:10px }
+.pf .nf-stats span { flex:1; font:800 clamp(20px,6vw,25px)/1.2 Manrope,system-ui,sans-serif }
+.pf .nf-stats span:nth-child(2) { flex:1.2 }
+.pf .nf-stats small { margin-top:7px }
+.pf-person,.pf-between,.pf-meter>div,.pf-filters { display:flex; align-items:center; gap:12px }
+.pf-person { text-align:left; min-height:78px; width:100%; gap:16px }
+.pf-person i { flex:none; width:72px; height:72px; border-radius:40%; background:var(--card2); display:grid; place-items:center;
+  font:800 23px Manrope,system-ui,sans-serif; color:var(--lime); border:2px solid var(--accent-2) }
+.pf-person b { font-size:22px; line-height:1.2 }
+.pf-person small { white-space:pre-line; line-height:1.55; margin-top:5px }
+.pf .ag-field textarea { border-radius:12px; background:var(--card); color:var(--text); resize:vertical; padding:14px }
+.pf-between,.pf-meter>div { justify-content:space-between }
+.pf-between button { min-height:44px; font-size:14px }
+.pf-meter { margin:14px 0 8px; font-size:14px }
+.pf .pf-total { justify-content:flex-start; gap:8px; color:var(--muted); align-items:baseline }
+.pf-total b { color:var(--lime); font:800 42px/1.1 Manrope,system-ui,sans-serif }
+.pf h2+.nf-entry,.pf strong+.nf-entry { margin-top:12px }
+.pf h2+.nf-entry { border-top:0 }
+.pf .nf-entry+small { margin-bottom:10px }
+.pf-meter progress { display:block; width:100%; margin-top:13px; appearance:none; height:7px; background:var(--line); border:0; border-radius:5px; overflow:hidden }
+.pf-meter progress::-webkit-progress-bar { background:var(--line) }
+.pf-meter progress::-webkit-progress-value { background:var(--lime); border-radius:5px }
+.pf-meter progress::-moz-progress-bar { background:var(--lime); border-radius:5px }
+.pf .nf-entry { min-height:60px; font-weight:600; line-height:1.4; padding:10px 0 }
+.pf .nf-entry:first-child { border-top:0 }
+.pf .nf-entry small { line-height:1.35; font-size:13px }
+.pf .nf-entry .pf-plan { text-align:left; height:auto; min-height:44px; overflow-wrap:anywhere }
+.pf-star[aria-pressed=false] img { filter:grayscale(1); opacity:.42 }
+.pf-star[aria-pressed=true] img { transform:scale(1.18) }
+.pf .nf-entry input[type=radio] { flex:none; width:22px; height:22px; accent-color:var(--accent) }
+.pf details { border-top:1px solid var(--line); padding-block:16px }
+.pf summary { cursor:pointer; font-weight:600 }
+.pf details p { padding-top:10px; font-size:14px }
+.pf-post { border-bottom:1px solid var(--line); padding:12px 0 18px }
+.pf-post img { border-radius:14px; width:100%; margin-top:10px; max-height:320px; object-fit:contain }
+.pf-post p { white-space:pre-line }
+.pf [data-act=reset] { color:#ffb6ae }
+.pf-danger { color:#ffbab4; background:#44242e }
+.pf-empty { margin:auto 0; text-align:center }
+.pf-empty h1 { margin:20px 0 8px }
+.pf-filters { flex-wrap:wrap; gap:8px }
+.pf-filters button { font-size:14px; height:40px; border-radius:24px; background:var(--card2); padding:0 16px }
+.pf-filters [aria-pressed=true] { background:var(--text); color:var(--bg1) }
+.pf-filters+div[aria-live] { margin-top:18px }
+.pf-peak { font:800 clamp(34px,10vw,46px) Manrope,system-ui,sans-serif; letter-spacing:-1.2px; margin-top:6px }
+.pf-delta { color:var(--lime); font-weight:600; text-align:right }
+.pf-chart { width:100%; display:block; margin-bottom:15px; overflow:visible }
+.pf-chart .guides path { fill:none; stroke:#41404d; stroke-width:1 }
+.pf-chart text { font-size:12px; fill:var(--muted) }
+@media(max-width:360px) {
+  .pf .nf-stats small,.pf .nf-entry small { font-size:12px }
+  .pf .nf-entry { font-size:15px; gap:10px }
+  .pf-filters { gap:6px }
+  .pf-filters button { padding:0 12px; font-size:13px }
+  .pf-person i { width:62px; height:62px }
+  .pf .nf-bar h2 { font-size:19px }
+}
