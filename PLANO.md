@@ -27,6 +27,8 @@ A etapa 6 usa um servidor Node.js com SQLite em um único processo. A escolha ev
 
 Na etapa 7, o mapa mostra os cinco grupos abertos ligados por uma trilha e destaca os que a pessoa participa. A lista traz os mesmos grupos. O mapa é ilustrativo e não usa localização. Vídeos, notificações com o app fechado e grupos abertos criados por usuários ficaram fora desta versão.
 
+Na etapa 8, a parte que não depende do responsável está pronta. Faltam celulares reais, beta, hospedagem, e-mail, revisão jurídica e publicação. O [roteiro de lançamento](docs/LANCAMENTO.md) reúne as decisões e as listas de conferência.
+
 O primeiro marco para uso individual reúne as etapas 1 a 4. Nutrição pode avançar após a agenda. Contas e serviços são pré-requisitos para publicar ou conversar de verdade. Cada etapa admite vários commits pequenos. Os critérios acima representam metas, não funcionalidades já entregues.
 
 ## Contratos de dados

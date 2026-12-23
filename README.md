@@ -1,6 +1,6 @@
-# NeoFit · Protótipo
+# NeoFit
 
-Protótipo navegável do NeoFit, um app de treino, nutrição e comunidade fitness.
+App de treino, nutrição e comunidade fitness, ainda não publicado. O [roteiro de lançamento](docs/LANCAMENTO.md) lista o que falta.
 Feito em HTML, CSS e JavaScript puros, sem etapa de build. As contas usam um servidor Node.js com banco SQLite, na pasta server.
 
 ## Como rodar
@@ -33,6 +33,11 @@ O servidor entrega o aplicativo e a API no mesmo endereço. O banco, as fotos, o
 | NEOFIT_BACKUPS | Pasta dos backups. Em produção, use outro disco | NEOFIT_DATA/backups |
 | SMTP_URL, MAIL_FROM | Envio real de e-mails. Exige `npm install` na pasta server | desligado |
 | TRUST_PROXY | Use 1 quando houver um proxy próprio na frente | desligado |
+| NEOFIT_ENV | local, homologacao ou producao. Fora do local, o servidor não abre com a configuração incompleta | local |
+| NEOFIT_OWNER, NEOFIT_CONTACT | Responsável e contato nos textos legais. Sem eles, as páginas mostram lacunas | vazio |
+| NEOFIT_INVITE | Código exigido no cadastro | vazio |
+
+Confira a configuração com `node server/check.js`. O Dockerfile prepara a mesma estrutura para uma hospedagem.
 
 O servidor cria um backup por dia e mantém os sete últimos. Para fazer à mão, use `node server/backup.js criar` ou `listar`. Para restaurar, pare o servidor e use `node server/backup.js restaurar <nome>`. Os dados que estavam em uso ficam em uma pasta ao lado e precisam ser apagados depois da conferência. Contas excluídas não voltam.
 
@@ -45,7 +50,7 @@ A comunidade só funciona em um processo do servidor, porque os avisos em tempo 
 Consulte [PLANO.md](PLANO.md) para ver a ordem das entregas, as páginas de referência e os critérios de aceite.
 
 - O primeiro acesso reúne as opções de séries, nutrição e comunidade. O tour curto fica em Ver tour.
-- A página Treino mostra a semana de segunda a domingo. Use o calendário para mudar de mês e a trilha para navegar na semana selecionada. Na primeira abertura desta versão, a ficha anterior fica no dia local da atualização. Os outros dias começam livres.
+- A página Treino mostra a semana de segunda a domingo. Use o calendário para mudar de mês e a trilha para navegar na semana selecionada. O primeiro dia começa vazio, com a opção de usar um treino pronto. Os modelos não trazem carga. A primeira série parte da última carga registrada no mesmo exercício. O treino de exemplo das versões anteriores sai na primeira abertura se não tiver sido usado.
 - Abra um dia de hoje em diante para montar um treino. Busque exercícios por nome ou grupo, crie os seus e toque em um exercício para ajustar séries, repetições, carga e descanso. Arraste pelo número ou use o menu para reordenar. Salve para aplicar as mudanças. A sessão iniciada mantém a ficha original.
 - Marque “Guardar uma cópia” para reutilizar uma ficha. Os modelos NeoFit e as suas fichas aparecem no editor e em Perfil → Treinos salvos. Confira a data ao abrir um modelo. Salvar no editor substitui a ficha daquela data.
 - Para repor um treino passado sem sessão, escolha os exercícios pendentes e o destino. Revise a lista antes de confirmar. A reposição acrescenta os itens ao treino de hoje ou de uma data futura sem sessão e mantém o registro da origem. Sessões parciais permanecem no histórico.
@@ -53,7 +58,7 @@ Consulte [PLANO.md](PLANO.md) para ver a ordem das entregas, as páginas de refe
 - Consulte ou corrija as séries em Histórico de treinos. Encerramentos parciais ficam identificados. O resumo semanal conta dias com pelo menos uma conclusão.
 - Em Perfil, toque no nome para personalizá-lo. Os indicadores usam o histórico local. Cada treino concluído conta uma vez e várias sessões na mesma data somam um dia ativo. A sequência conta semanas consecutivas de segunda a domingo com treino concluído. A semana atual pode continuar a sequência até domingo.
 - Em Meu progresso, escolha o exercício, o equipamento e as repetições. O gráfico mostra a maior carga semanal nas últimas seis semanas ou nos três meses de calendário mais recentes, incluindo o atual. Em um ano, mostra os máximos dos últimos doze meses de calendário. Períodos sem carga ficam em branco. A primeira marca é a referência. Para revisar uma série, abra a data na lista abaixo do gráfico.
-- Em Treinos salvos, marque a estrela para favoritar uma ficha. Nos ajustes, desativar uma área mantém seus dados. A opção Privacidade define quem pode ver o perfil na comunidade. Recomeçar exige confirmação e apaga os dados do NeoFit neste navegador.
+- Em Treinos salvos, marque a estrela para favoritar uma ficha. Nos ajustes, desativar uma área mantém seus dados. A opção Privacidade define quem pode ver o perfil na comunidade. Apagar meus dados exige confirmação e apaga os dados do NeoFit neste navegador.
 - Em Perfil → Sua retrospectiva, abra o último mês fechado ou escolha outro mês no arquivo. O mês atual entra no dia 1º do próximo mês. Somente sessões concluídas contam. A estampa mostra os dias ativos das semanas completas e o calendário detalha o mês inteiro. Cada exercício conta uma vez por treino no ranking e no máximo uma vez no total mensal de recordes.
 - Toque em Começar para assistir às seis cenas. É possível pausar, avançar, usar as setas do teclado ou escolher uma cena no topo. Com movimento reduzido, o avanço é manual. Na última cena, toque em Comparar ou Compartilhar. O pôster PNG de 1080 × 1920 omite o perfil e as cargas por padrão. Ative a opção de recordes para mostrar até três exercícios e confira a prévia antes de salvar. Nada é enviado a um servidor.
 - Em Nutrição, escolha o dia na semana ou no calendário e registre as refeições com foto, anotação ou valores. É possível repetir o mesmo tipo de refeição. Datas futuras ficam bloqueadas. Os totais somam só o que foi preenchido e avisam quando falta a caloria de alguma refeição.
@@ -66,11 +71,13 @@ Consulte [PLANO.md](PLANO.md) para ver a ordem das entregas, as páginas de refe
 - Um treino concluído pode virar publicação com nome, data, duração e totais. Uma ficha pode ser enviada em uma conversa e salva por quem recebe. As cargas nunca são enviadas. Refeições, histórico e localização não têm como ser compartilhados.
 - As mensagens chegam em tempo real enquanto o app está aberto. Não há notificação com o app fechado.
 - Bloquear desfaz a amizade e esconde os dois lados. Denúncias chegam à moderação com uma cópia do conteúdo.
+- O cadastro pede o aceite dos termos, a declaração de 18 anos e uma autorização separada para guardar registros que podem revelar dados de saúde. Quando a versão em server/policy.js muda, a conta fica pausada até um novo aceite.
+- Em Ajustes, use Instalar no aparelho para abrir o app em tela cheia. A opção aparece quando o NeoFit é aberto por um endereço da web.
 - Em Perfil → Conta e sincronização, crie uma conta ou entre. Se o navegador já tiver registros, o app pergunta antes de juntar à conta. Treinos, fichas, agenda, nutrição, fotos, perfil e ajustes são sincronizados. O treino em andamento fica no aparelho até ser concluído.
 - Sem conexão, o app abre pelo endereço do servidor depois da primeira visita e guarda as mudanças para enviar depois. Se dois aparelhos mudarem o mesmo registro, vale a edição mais recente. Uma edição prevalece sobre uma exclusão. Os horários vêm do relógio de cada aparelho.
 - Em Cópia em arquivo, salve registros e fotos em um arquivo e restaure em outro navegador. Use essa opção para levar ao servidor o que foi registrado ao abrir index.html diretamente.
 - Sair da conta remove os registros do navegador e mantém os da conta. Excluir a conta pede a senha e apaga registros e fotos do servidor. Os backups vencem depois de sete cópias diárias.
-- Os registros ficam no armazenamento local do navegador, por origem. Para manter o histórico, use o mesmo endereço e perfil. Sem conta, limpar os dados ou reiniciar o protótipo apaga os registros.
+- Os registros ficam no armazenamento local do navegador, por origem. Para manter o histórico, use o mesmo endereço e perfil. Sem conta, limpar os dados ou usar Apagar meus dados apaga os registros.
 
 ## Estrutura e testes
 
@@ -86,7 +93,9 @@ A aplicação não exige instalação. O navegador busca Manrope e Inter no Goog
 - server/app.js reúne as rotas. auth.js cuida de senhas e sessões, sync.js das revisões, photos.js das fotos, db.js do banco, mail.js dos e-mails e backup.js das cópias.
 - progress.js calcula indicadores e séries do gráfico. profile-ui.js apresenta o perfil, as conquistas, o progresso e os ajustes.
 - recap.js consolida os meses e filtra os campos exportados. recap-ui.js e recap.css controlam o arquivo e a reprodução. recap-canvas.js desenha as cenas e o pôster. assets/recap-art.js incorpora as artes WebP para permitir salvar o PNG ao abrir index.html diretamente.
-- styles.css, training.css, agenda.css e profile.css definem os estilos. assets contém as fotos e os símbolos do redesenho. img guarda recursos anteriores que o app não usa mais. Dois deles servem aos testes.
+- styles.css, training.css, agenda.css e profile.css definem os estilos. assets contém as fotos e os símbolos do redesenho.
+- privacidade.html, termos.html e legal.css são os textos legais. server/policy.js preenche o responsável e guarda os aceites. Atualize a versão ali quando mudar o texto.
+- server/assets.js comprime os arquivos, jpeg.js retira metadados das fotos e check.js confere a configuração. tests/audit.cjs verifica a acessibilidade em todas as jornadas de navegador.
 
 Rode os testes de domínio e do servidor com Node.js 24 ou superior. Para a jornada em navegador, disponibilize o pacote Playwright e o Microsoft Edge ou indique outro canal Chromium pela variável BROWSER_CHANNEL. O teste abre um perfil temporário, sem alterar os registros do usuário.
 
@@ -99,8 +108,9 @@ node tests/recap-browser.cjs
 node tests/nutrition-browser.cjs
 node tests/account-browser.cjs
 node tests/social-browser.cjs
+node tests/a11y-browser.cjs
 ```
 
 ## Créditos
 
-Símbolos vetoriais próprios do NeoFit. Ícones 3D de [Icons8](https://icons8.com) na pasta img. Mapas e fotos de exemplo gerados para o projeto.
+Símbolos vetoriais próprios do NeoFit. Mapas e fotos gerados para o projeto.
