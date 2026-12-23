@@ -178,7 +178,8 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
        ['Como recupero um treino?','Volte para hoje e toque em Retomar treino. Para repor uma falta, abra a data pendente e escolha os exercícios.'],
        ['O que conta para a sequência?','Uma ou mais sessões concluídas na semana. Treinos parciais ficam no histórico e não contam para a sequência.'],
        ['Como corrigir uma série?','Abra Histórico de treinos, escolha a sessão e toque em Revisar séries. O gráfico é atualizado ao voltar.'],
-       ['Onde ficam meus dados?','Neste navegador, neste endereço. Limpar os dados do site apaga os registros. Ainda não há sincronização.']]
+       ['Como funcionam as metas da dieta?','Em Nutrição, abra Fase da dieta. Escolha uma fase ou crie uma dieta e defina as metas. Elas valem a partir do dia da mudança.'],
+       ['Onde ficam meus dados?','Neste navegador, neste endereço, inclusive as fotos das refeições. Limpar os dados do site apaga os registros. Ainda não há sincronização.']]
       .map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`);
   SCREENS.notices=()=>{
     const state=read(),today=G.today();
@@ -226,7 +227,7 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
       const key=el.dataset.k;
       refresh({parts:{...read().parts,[key]:!read().parts[key]}},el);
     },
-    reset:()=>openSheet(`<h2>Recomeçar o protótipo?</h2><p>Isso apaga seus treinos, fichas, perfil, refeições e conversas deste navegador. Não é possível desfazer.</p>
+    reset:()=>openSheet(`<h2>Recomeçar o protótipo?</h2><p>Isso apaga seus treinos, fichas, perfil, refeições, fotos e conversas deste navegador. Não é possível desfazer.</p>
       ${button('closeSheet','Manter meus dados','sec')+button('confirmReset','Apagar e recomeçar','pf-danger')}`,
       sheet=>sheet.querySelector('.sec').focus()),
     confirmReset:resetApp

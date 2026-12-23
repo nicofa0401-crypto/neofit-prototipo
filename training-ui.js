@@ -53,6 +53,8 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
     library,templates,render,icon,button,row,body,photo,dayName,total,weekdays,selectedDay,
     select:key=>{selected=key;tab('treino');}});
 
+  mountNutrition({SCREENS,AFTER,A,esc,fmt,go,back,tab,openSheet,closeSheet,toast,read,persist,
+    render,icon,button,row,body,dayName,weekdays});
   mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go,back,openSheet,
     esc,fmt,icon,button,body,dayName});
   mountRecap({SCREENS,AFTER,A,read,render,go,back,body,icon,button,esc,fmt,toast});

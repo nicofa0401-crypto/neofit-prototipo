@@ -47,12 +47,8 @@ const templates=()=>[...S.templates,...SAVED];
 const FRIENDS={Luna:'#C45C9A',Iara:'#C98A2E',Lucas:'#2E9C88',Rafa:'#5B4BC4'};
 const ini=(n,s=38)=>`<span class="ini" style="width:${s}px;height:${s}px;font-size:${Math.round(s*.4)}px;background:${FRIENDS[n]||'#5B4BC4'}">${esc(n[0])}</span>`;
 const COMMS={CrossFit:{m:'1,2 mil',on:8,ic:'fogo.png',spot:[60,230,470,480]},'Musculação':{m:'3,4 mil',on:12,ic:'halter_v.png',spot:[520,450,1150,950]},Corrida:{m:'2,1 mil',on:5,ic:'relogio.png',spot:[0,1020,620,1480]},'Yoga e Funcional':{m:'980',on:3,ic:'estrela.png',spot:[580,1290,1150,1700]},Calistenia:{m:'640',on:2,ic:'grupo_v.png'}};
-const PHASES=[['Bulking','Ganhar massa'],['Cutting','Perder gordura'],['Manutenção','Manter o peso'],['Recomposição','Perder gordura e ganhar massa'],['Low carb','Menos carboidrato'],['Vegetariana','Sem carne'],['Vegana','Sem nenhum alimento animal']];
-const DRINKS=[['Água','gota.png'],['Café','cafe.png'],['Refri','refri.png'],['Shake','shake.png'],['Chá','cha.png'],['Outra','']];
-const MEALTYPES=['Café da manhã','Almoço','Lanche','Jantar'];
 
 /* ============ estado ============ */
-const SCALE=1;
 const KEY='neofit-v1';
 const fresh=()=>({
   tourDone:false,tourStep:0,
@@ -61,7 +57,7 @@ const fresh=()=>({
   sessions:[],
   today:SAVED[0].ex,
   run:null,
-  nutri:{phase:'Bulking',custom:null,day:4,water:{4:5},waterGoal:8,meals:{4:[{type:'Café da manhã',desc:'Ovos, pão integral e banana',kcal:420,prot:28,carb:52,fat:14,time:'08:10',ph:'prato.jpg'},{type:'Almoço',desc:'Arroz, feijão, frango e salada',kcal:780,prot:52,carb:96,fat:18,time:'12:40',ph:'prato.jpg'}]},lanchePrompt:true},
+  nutri:Nutrition.fresh(),
   likes:{p1:false,p2:false,p3:false},joined:['Musculação','Corrida'],
   chats:{'Treino da manhã':[['Luna','Bora 6h amanhã?'],['Iara','Tô dentro. Vou fazer pernas.'],['Lucas','@treino'],['me','Fechado, chego 5h50.']],Luna:[['Luna','Valeu pela dica do supino!']],Iara:[['me','💪']],Lucas:[['Lucas','Olha esse treino de pernas']],'Pernas de quinta':[['Lucas','Mandei o treino no grupo']]},
   unread:{'Treino da manhã':3,Luna:1},
@@ -71,7 +67,7 @@ let S;
 let unreadable = false;
 try {
   const stored = JSON.parse(localStorage.getItem(KEY) || '{}');
-  S = Agenda.migrate(Workout.restore({...fresh(),...stored}, Date.now()));
+  S = Nutrition.migrate(Agenda.migrate(Workout.restore({...fresh(),...stored}, Date.now())));
 } catch {
   unreadable = true;
   S = Agenda.migrate(fresh());
@@ -107,7 +103,6 @@ function renderTabs(){
 function render(anim='fade'){
   if (anim!=='none' || view.querySelector('.agenda') || route.s==='montar')
     document.getElementById('toast').classList.remove('show');
-  document.querySelectorAll('.coach').forEach(c=>c.remove());
   const fn=SCREENS[route.s]; view.innerHTML=`<section class="screen ${anim==='slide'?'slide':''}">${fn(route.p)}</section>`;
   renderTabs(); (AFTER[route.s]||(()=>{}))(route.p); save();
 }
@@ -123,59 +118,6 @@ const header=(title,sub,right='',backBtn=true)=>`<div class="top">${backBtn?`<bu
 const todayTitle=()=>S.agenda[Agenda.today()]?.t || 'Treino';
 
 const SCREENS={};const AFTER={};
-
-/* coachmark */
-function coach(sel,text,btns){ const t=document.querySelector(sel); if(!t) return; const sc=t.closest('.body'); if(sc){ const tb=t.getBoundingClientRect(),bb=sc.getBoundingClientRect(); const want=(tb.top-bb.top)/SCALE+sc.scrollTop-170; sc.scrollTop=Math.max(0,want); }
-  const ph=document.getElementById('phone').getBoundingClientRect(), r0=t.getBoundingClientRect(); const r={width:r0.width/SCALE,height:r0.height/SCALE}; const top=(r0.top-ph.top)/SCALE, left=(r0.left-ph.left)/SCALE; const below=top+r.height+16+130<document.getElementById('phone').clientHeight-96;
-  const el=document.createElement('div'); el.className='coach'; el.innerHTML=`<div class="hole" style="left:${left-6}px;top:${top-6}px;width:${r.width+12}px;height:${r.height+12}px"></div><div class="tip ${below?'':'up'}" style="${below?`top:${top+r.height+16}px`:`bottom:${document.getElementById('phone').clientHeight-top+16}px`}"><p>${text}</p><div class="row" style="gap:8px">${btns.map((b,i)=>`<button class="btn sm ${b[1]?'':'sec'}" data-i="${i}">${b[0]}</button>`).join('')}</div></div>`;
-  document.getElementById('phone').appendChild(el); const kill=()=>{el.remove()}; el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{kill();btns[+b.dataset.i][2]&&btns[+b.dataset.i][2]()}); setTimeout(()=>{ if(el.isConnected) kill() },9000); }
-
-/* ---------- Nutrição ---------- */
-const DAYS=[['Seg',14],['Ter',15],['Qua',16],['Qui',17],['Sex',18],['Sáb',19],['Dom',20]];
-SCREENS.nutricao=()=>{ const N=S.nutri,d=N.day,meals=N.meals[d]||[],w=N.water[d]||0,goal=N.custom?.water||N.waterGoal;
-  const sum=k=>meals.reduce((a,m)=>a+(+m[k]||0),0); const has=k=>meals.some(m=>m[k]!==''&&m[k]!=null);
-  const byType=MEALTYPES.map(t=>[t,meals.find(m=>m.type===t)]); const extra=meals.filter(m=>!MEALTYPES.includes(m.type));
-  return `${status}<div class="body with-tabs">
-  <div class="top"><div class="grow"><h1 style="font-size:30px">Nutrição</h1><p class="soft" style="font-size:13px">Seu caderno de alimentação</p></div><button class="chip on" data-act="phase" style="height:36px">Fase: ${esc(N.custom&&N.phase==='custom'?N.custom.name:N.phase)} ▾</button></div>
-  <div class="days">${DAYS.map(([a,n],i)=>`<button class="${i===d?'on':''}" data-act="nday" data-i="${i}">${a}<b>${n}</b></button>`).join('')}</div>
-  <div class="card"><div class="t13 soft">${d===4?'Hoje você anotou':'Você anotou'}</div><div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;margin-top:6px">${[['kcal','Calorias','kcal'],['prot','Proteína','g'],['carb','Carbo','g']].map(([k,l,u])=>`<div><b style="font-size:24px;font-weight:800">${has(k)?fmt(sum(k)):'—'}</b> <span class="acc t12" style="font-weight:700">${u}</span><div class="t12 soft">${l}</div></div>`).join('')}</div>
-  ${N.custom&&N.phase==='custom'&&N.custom.kcal?`<div class="t11 acc" style="margin-top:6px;font-weight:700">Sua meta: ${fmt(N.custom.kcal)} kcal${N.custom.prot?` · ${N.custom.prot} g proteína`:''}</div>`:''}<div class="t11 muted" style="margin-top:6px">Você preenche só o que usa. O app não calcula nada por você.</div></div>
-  <button class="card" style="width:100%;text-align:left;margin-top:12px" data-act="drink" id="hidra"><div class="row">${img('gota.png','style="width:28px"')}<div style="flex:1"><b class="t15">Hidratação</b><div class="t12 soft">${w} de ${goal} copos</div></div>${I.plus('#C9BEFF')}</div><div class="cups">${Array.from({length:goal},(_,i)=>`<i class="${i<w?'on':''}"></i>`).join('')}</div></button>
-  <div style="margin:18px 4px 10px"><b style="font-size:18px;font-weight:800">Refeições</b></div>
-  ${[...byType,...extra.map(m=>[m.type,m])].map(([t,m])=>m?`<button class="meal" data-act="meal" data-t="${esc(t)}"><span class="ph">${m.ph?`<img src="${m.ph.startsWith('blob:')?m.ph:'img/'+m.ph}" alt="">`:img('refeicao3d.png','style="width:26px;height:26px"')}</span><div style="flex:1"><b class="t15">${esc(t)}</b><div class="t12 soft">${m.kcal?`${fmt(m.kcal)} kcal`:''}${m.kcal&&m.prot?' · ':''}${m.prot?`${m.prot} g prot`:''}${!m.kcal&&!m.prot?esc(m.desc||'Anotado'):''}</div></div><span class="t12 muted">${esc(m.time||'')}</span></button>`
-   :`<button class="meal" data-act="meal" data-t="${esc(t)}" id="m-${t.replace(/\W/g,'')}"><span class="ph vazio">${img('camera3d_v.png')}</span><div style="flex:1"><b class="t15">${esc(t)}</b><div class="t12 muted">Toque para anotar ou mandar foto</div></div>${I.plus('#C9BEFF')}</button>`).join('')}
-  <button class="link" data-act="meal" data-t="Outra">+ Outra refeição</button></div>`; };
-AFTER.nutricao=()=>{ const N=S.nutri; if(S.parts.dicas&&N.lanchePrompt&&N.day===4&&!(N.meals[4]||[]).some(m=>m.type==='Lanche')) setTimeout(()=>{ if(route.s==='nutricao') coach('#m-Lanche','Ainda falta o lanche. Quer anotar agora? Leva 10 segundos.',[['Anotar',true,()=>mealSheet('Lanche')],['Agora não',false,()=>{N.lanchePrompt=false;save()}]]) },700); };
-
-function phaseSheet(){ const N=S.nutri; openSheet(`<h2 style="margin-top:14px">Fase da dieta</h2><p class="t12 muted" style="margin:2px 0 14px">Muda só o rótulo e as metas que você definir</p>
-  ${PHASES.map(([n,d])=>`<button class="opt ${N.phase===n?'on':''}" data-act="setPhase" data-n="${n}"><div><b class="t13">${n}</b><div class="t11 muted">${d}</div></div><span class="radio">${N.phase===n?I.check('#fff',12):''}</span></button>`).join('')}
-  ${N.custom?`<button class="opt ${N.phase==='custom'?'on':''}" data-act="setPhase" data-n="custom"><div><b class="t13">${esc(N.custom.name)}</b><div class="t11 muted">Sua dieta personalizada</div></div><span class="radio">${N.phase==='custom'?I.check('#fff',12):''}</span></button>`:''}
-  <button class="opt" style="border:1.5px dashed rgba(169,155,255,.7);background:var(--card)" data-act="customDiet"><span class="ic" style="width:32px;height:32px;border-radius:10px;background:var(--accent)">${I.plus('#fff',14)}</span><div><b class="t13">${N.custom?'Editar dieta personalizada':'Dieta personalizada'}</b><div class="t11 acc">Crie com seu nome e suas metas</div></div></button>`); }
-function customSheet(){ const c=S.nutri.custom||{}; openSheet(`<h2 style="margin-top:14px">Dieta personalizada</h2><p class="t12 muted" style="margin:2px 0 14px">Tudo opcional. Use como lembrete das suas metas.</p>
-  <div class="label">Nome da dieta</div><div class="field"><input id="cn" placeholder="Ex.: Pré-campeonato, Dieta da nutri" value="${esc(c.name||'')}"></div>
-  <div class="label">Metas diárias (opcional)</div><div class="grid4">${[['kcal','Calorias','kcal'],['prot','Proteína','g'],['carb','Carbo','g'],['fat','Gordura','g']].map(([k,l,u])=>`<label class="vbox"><span>${l} (${u})</span><input id="c-${k}" inputmode="numeric" placeholder="—" value="${esc(c[k]||'')}"></label>`).join('')}</div>
-  <div class="label">Água por dia</div><div class="field row"><input id="c-water" inputmode="numeric" placeholder="Ex.: 8" value="${esc(c.water||'')}"><span class="t12 muted">copos</span></div>
-  <div class="label">Observações</div><div class="field"><input id="c-obs" placeholder="Ex.: sem lactose, 5 refeições por dia" value="${esc(c.obs||'')}"></div>
-  <button class="link" data-act="phase" style="text-align:left;padding-left:4px">‹ Voltar para as fases</button><button class="btn" data-act="saveCustom">${S.nutri.custom?'Salvar dieta':'Criar dieta'}</button>`); }
-let drinkSel={t:'Água',ml:250,n:1};
-function drinkSheet(){ const d=drinkSel; openSheet(`<h2 style="margin-top:14px">Adicionar bebida</h2><p class="t12 muted" style="margin:2px 0 14px">Conta para a hidratação de hoje</p>
-  <div class="label">O que você bebeu?</div><div class="drinks">${DRINKS.map(([n,f])=>`<button class="${d.t===n?'on':''}" data-act="dType" data-n="${n}">${f?img(f):I.plus('#C9BEFF',22)}${n}</button>`).join('')}</div>
-  <div class="label">Quantidade</div><div class="chips">${[200,250,500,1000].map(m=>`<button class="chip ${d.ml===m?'on':''}" data-act="dMl" data-v="${m}">${m<1000?m+' ml':'1 L'}</button>`).join('')}</div>
-  <div class="card stepper" style="margin:14px 0"><button data-act="dN" data-v="-1" style="width:44px;height:44px;border-radius:12px">−</button><div class="v"><b style="font-size:22px">${d.n} ${d.n>1?'copos':'copo'}</b><span class="t11 muted">${fmt(d.n*d.ml)} ml</span></div><button class="plus" data-act="dN" data-v="1" style="width:44px;height:44px;border-radius:12px">+</button></div>
-  <button class="btn" data-act="addDrink">Adicionar</button>`); }
-let mealDraft=null;
-function mealSheet(type){ const d=S.nutri.day,cur=(S.nutri.meals[d]||[]).find(m=>m.type===type);
-  const now=new Date(); mealDraft=cur?{...cur}:{type,desc:'',kcal:'',prot:'',carb:'',fat:'',time:`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`,ph:''};
-  const m=mealDraft; openSheet(`<h2 style="margin-top:14px">${cur?'Editar refeição':'Lançar refeição'}</h2><p class="t12 muted" style="margin:2px 0 14px">Anote do seu jeito: foto, texto ou os dois</p>
-  <div class="label">Refeição</div><div class="chips" id="mtypes">${[...MEALTYPES,'Outra'].map(t=>`<button class="chip ${m.type===t?'on':''}" data-act="mType" data-t="${t}">${t}</button>`).join('')}</div>
-  <label class="dashed" style="height:100px;margin-top:14px;flex-direction:column;gap:6px;cursor:pointer;overflow:hidden;position:relative" id="phbox">${m.ph?`<img src="${m.ph.startsWith('blob:')?m.ph:'img/'+m.ph}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.6">`:''}${img('camera3d_v.png','style="width:36px;position:relative"')}<span style="position:relative">${m.ph?'Trocar foto':'Tirar ou escolher foto'}</span><input type="file" accept="image/*" id="mph" hidden></label>
-  <div class="label">O que você comeu?</div><div class="field"><input id="mdesc" placeholder="Ex.: iogurte com granola e banana" value="${esc(m.desc)}"></div>
-  <div class="label">Valores (opcional)</div><div class="grid4">${[['kcal','Calorias'],['prot','Proteína (g)'],['carb','Carbo (g)'],['fat','Gordura (g)']].map(([k,l])=>`<label class="vbox"><span>${l}</span><input id="m-${k}" inputmode="numeric" placeholder="—" value="${esc(m[k]??'')}"></label>`).join('')}</div>
-  <p class="t11 muted" style="margin:8px 4px">O app não calcula nada: preencha só o que quiser.</p>
-  <div class="field row"><b class="t13" style="flex:1">Horário</b><input id="mtime" type="time" value="${esc(m.time)}" style="width:auto;text-align:right;font-weight:800"></div>
-  <div class="row" style="margin-top:16px">${cur?'<button class="btn sec" style="width:110px" data-act="delMeal">Apagar</button>':''}<button class="btn" data-act="saveMeal">Salvar refeição</button></div>`,
-  sh=>{ sh.querySelector('#mph').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; mealDraft.ph=URL.createObjectURL(f); const box=sh.querySelector('#phbox'); box.querySelector('img:not([src*="camera"])')?.remove(); box.insertAdjacentHTML('afterbegin',`<img src="${mealDraft.ph}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.6">`); box.querySelector('span').textContent='Trocar foto'; }); }); }
-function readMeal(){ const q=id=>document.getElementById(id)?.value??''; Object.assign(mealDraft,{desc:q('mdesc'),kcal:q('m-kcal'),prot:q('m-prot'),carb:q('m-carb'),fat:q('m-fat'),time:q('mtime')}); }
 
 /* ---------- Comunidade ---------- */
 SCREENS.comunidade=p=>{ const sub=p.sub||'feed';
@@ -218,17 +160,6 @@ AFTER.conversa=p=>{ delete S.unread[p.k]; const b=document.getElementById('chatb
 const A={
   back, closeSheet:()=>closeSheet(),
   tourEnd:()=>{S.tourDone=true;S.tourStep=0;tab('treino')},
-  nday:(el)=>{S.nutri.day=+el.dataset.i;render('none')},
-  phase:()=>phaseSheet(), customDiet:()=>customSheet(),
-  setPhase:(el)=>{ S.nutri.phase=el.dataset.n; save(); closeSheet(); render('none'); toast('Fase: '+(el.dataset.n==='custom'?S.nutri.custom.name:el.dataset.n)); },
-  saveCustom:()=>{ const q=id=>document.getElementById(id).value.trim(); const name=q('cn')||'Minha dieta'; S.nutri.custom={name,kcal:q('c-kcal'),prot:q('c-prot'),carb:q('c-carb'),fat:q('c-fat'),water:+q('c-water')||0,obs:q('c-obs')}; S.nutri.phase='custom'; save(); closeSheet(); render('none'); toast(`Dieta "${name}" criada`); },
-  drink:()=>drinkSheet(),
-  dType:(el)=>{drinkSel.t=el.dataset.n;drinkSheet()}, dMl:(el)=>{drinkSel.ml=+el.dataset.v;drinkSheet()}, dN:(el)=>{drinkSel.n=Math.max(1,drinkSel.n+ +el.dataset.v);drinkSheet()},
-  addDrink:()=>{ const d=S.nutri.day; const cups=Math.max(1,Math.round(drinkSel.n*drinkSel.ml/250)); S.nutri.water[d]=(S.nutri.water[d]||0)+cups; save(); closeSheet(); render('none'); toast(`${drinkSel.t}: +${fmt(drinkSel.n*drinkSel.ml)} ml`); drinkSel={t:'Água',ml:250,n:1}; },
-  meal:(el)=>mealSheet(el.dataset.t),
-  mType:(el)=>{ readMeal(); mealDraft.type=el.dataset.t; document.querySelectorAll('#mtypes .chip').forEach(c=>c.classList.toggle('on',c===el)); },
-  saveMeal:()=>{ readMeal(); if(!mealDraft.desc&&!mealDraft.ph&&!mealDraft.kcal){toast('Anote algo ou mande uma foto');return} const d=S.nutri.day,L=S.nutri.meals[d]=(S.nutri.meals[d]||[]).filter(m=>m.type!==mealDraft.type); L.push(mealDraft); L.sort((a,b)=>(a.time||'').localeCompare(b.time||'')); save(); closeSheet(); render('none'); toast(`${mealDraft.type} anotado`); },
-  delMeal:()=>{ const d=S.nutri.day; S.nutri.meals[d]=(S.nutri.meals[d]||[]).filter(m=>m.type!==mealDraft.type); save(); closeSheet(); render('none'); },
   csub:(el)=>{route.p={sub:el.dataset.k};render('none')},
   like:(el)=>{S.likes[el.dataset.id]=!S.likes[el.dataset.id];save();const sc=document.querySelector('.body').scrollTop;render('none');document.querySelector('.body').scrollTop=sc},
   comments:()=>openSheet(`<h2 style="margin-top:14px">Comentários</h2><div style="margin:14px 0">${[['Iara','Que constância! Bora pra 5'],['Lucas','Inspirou, amanhã eu vou']].map(([n,t])=>`<div class="row" style="margin-bottom:10px">${ini(n,32)}<div class="t13"><b>${n}</b> <span class="soft">${t}</span></div></div>`).join('')}</div><form class="field row" onsubmit="return false"><input placeholder="Escreva um comentário"><button class="t13 acc" style="font-weight:800" data-act="closeSheet">Enviar</button></form>`),
@@ -259,9 +190,11 @@ const A={
 };
 document.getElementById('phone').addEventListener('click',e=>{ const t=e.target.closest('[data-tab]'); if(t){tab(t.dataset.tab);return} const b=e.target.closest('[data-act]'); if(!b) return; const f=A[b.dataset.act]; if(f){ if(b.tagName==='LABEL') return; f(b,e); } });
 const clean=x=>{ if(x&&typeof x.ph==='string'&&x.ph.startsWith('blob:')) x.ph=''; };
-Object.values(S.nutri.meals).forEach(l=>l.forEach(clean)); S.posts.forEach(clean);
-function resetApp() {
+S.posts.forEach(clean);
+async function resetApp() {
   try {
+    // Sem nenhuma foto no diário, um navegador que bloqueia o IndexedDB ainda pode recomeçar.
+    await Media.clear().catch(error=>{if(Nutrition.photos(S.nutri).size)throw error;});
     localStorage.removeItem(KEY);
   } catch {
     toast('Não foi possível apagar os dados. Tente novamente.');
@@ -272,4 +205,6 @@ function resetApp() {
 mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, openSheet, closeSheet,
   toast, read:()=>S, persist, library:LIB, templates, resetApp, render});
 render('fade');
+// Com registros ilegíveis não dá para saber quais fotos estão em uso. Preservar todas.
+if(!unreadable)Media.sweep(Nutrition.photos(S.nutri)).catch(()=>{});
 }
