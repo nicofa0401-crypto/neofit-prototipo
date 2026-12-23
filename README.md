@@ -28,7 +28,9 @@ Consulte [PLANO.md](PLANO.md) para ver a ordem das entregas, as páginas de refe
 - Em Perfil, toque no nome para personalizá-lo. Os indicadores usam o histórico local. Cada treino concluído conta uma vez e várias sessões na mesma data somam um dia ativo. A sequência conta semanas consecutivas de segunda a domingo com treino concluído. A semana atual pode continuar a sequência até domingo.
 - Em Meu progresso, escolha o exercício, o equipamento e as repetições. O gráfico mostra a maior carga semanal nas últimas seis semanas ou nos três meses de calendário mais recentes, incluindo o atual. Em um ano, mostra os máximos dos últimos doze meses de calendário. Períodos sem carga ficam em branco. A primeira marca é a referência. Para revisar uma série, abra a data na lista abaixo do gráfico.
 - Em Treinos salvos, marque a estrela para favoritar uma ficha. Nos ajustes, desativar uma área mantém seus dados. A opção Privacidade registra uma preferência local. Recomeçar exige confirmação e apaga os dados do NeoFit neste navegador.
-- Nutrição e comunidade ainda usam dados de demonstração. As publicações criadas aqui ficam no navegador. Anexos da comunidade duram até recarregar a página. Não há contas, sincronização nem publicações em servidor. A retrospectiva continua no protótipo visual.
+- Em Perfil → Sua retrospectiva, abra o último mês fechado ou escolha outro mês no arquivo. O mês atual entra no dia 1º do próximo mês. Somente sessões concluídas contam. A estampa mostra os dias ativos das semanas completas e o calendário detalha o mês inteiro. Cada exercício conta uma vez por treino no ranking e no máximo uma vez no total mensal de recordes.
+- Toque em Começar para assistir às seis cenas. É possível pausar, avançar, usar as setas do teclado ou escolher uma cena no topo. Com movimento reduzido, o avanço é manual. Na última cena, toque em Comparar ou Compartilhar. O pôster PNG de 1080 × 1920 omite o perfil e as cargas por padrão. Ative a opção de recordes para mostrar até três exercícios e confira a prévia antes de salvar. Nada é enviado a um servidor.
+- Nutrição e comunidade ainda usam dados de demonstração. As publicações criadas aqui ficam no navegador. Anexos da comunidade duram até recarregar a página. Não há contas, sincronização nem publicações em servidor.
 - Os registros ficam no armazenamento local do navegador, por origem. Para manter o histórico, use o mesmo endereço e perfil. Evite duas abas simultâneas. Limpar os dados ou reiniciar o protótipo apaga os registros.
 
 ## Estrutura e testes
@@ -39,15 +41,17 @@ A aplicação não exige instalação. O navegador busca Manrope e Inter no Goog
 - workout.js implementa as regras de sessão. training-ui.js apresenta o fluxo e dispara ações.
 - agenda.js reúne as regras de datas, fichas e reposições. agenda-ui.js apresenta calendário, editor e biblioteca.
 - progress.js calcula indicadores e séries do gráfico. profile-ui.js apresenta o perfil, as conquistas, o progresso e os ajustes.
+- recap.js consolida os meses e filtra os campos exportados. recap-ui.js e recap.css controlam o arquivo e a reprodução. recap-canvas.js desenha as cenas e o pôster. assets/recap-art.js incorpora as artes WebP para permitir salvar o PNG ao abrir index.html diretamente.
 - styles.css, training.css, agenda.css e profile.css definem os estilos. assets contém as fotos e os símbolos do redesenho. img guarda os recursos anteriores.
 
 Rode os testes de domínio com Node.js 22 ou superior. Para a jornada em navegador, disponibilize o pacote Playwright e o Microsoft Edge ou indique outro canal Chromium pela variável BROWSER_CHANNEL. O teste abre um perfil temporário, sem alterar os registros do usuário.
 
 ```sh
-node --test tests/workout.test.js tests/agenda.test.js tests/progress.test.js
+node --test tests/workout.test.js tests/agenda.test.js tests/progress.test.js tests/recap.test.js
 node tests/browser.cjs
 node tests/agenda-browser.cjs
 node tests/profile-browser.cjs
+node tests/recap-browser.cjs
 ```
 
 ## Créditos

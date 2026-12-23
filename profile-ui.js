@@ -31,6 +31,10 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
         <span>${fmt(data.sequence)} sem.<small>Sequência</small></span>
         <span>${fmt(data.days)}<small>${noun(data.days,'Dia ativo','Dias ativos')}</small></span>
       </div>
+      <button class="rc-link" data-act="archive">
+        <span class="rc-photo"><img alt="" src="${RecapArt[0]}"></span>
+        <span><strong>${Recap.title(Recap.latest())}</strong>Sua retrospectiva</span>${icon('avancar',18)}
+      </button>
       <section><div class="pf-between"><h2>Conquistas</h2><button data-act="awards">Ver todas</button></div>
         ${meter(data)}</section>
       <div>${link('psub','salvar','Treinos salvos','','data-k="salvos"')}

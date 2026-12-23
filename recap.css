@@ -1,0 +1,61 @@
+.rc-link { display:flex; gap:16px; align-items:center; text-align:left; font-size:18px }
+.rc-link span:nth-child(2) { flex:1 }
+.rc-link strong { margin-bottom:5px }
+.rc-photo { display:block; overflow:hidden; border-radius:15px; position:relative; height:clamp(125px,22vh,185px); background:#261033 }
+.rc-photo img { display:block; position:absolute; width:200%; top:50%; transform:translateY(-47%); left:0; max-width:none }
+.rc-link .rc-photo { width:80px; height:80px; flex:none }
+.pf:has(.rc-link) .nf-stats { border:0; padding-bottom:0 }
+.rc strong { color:var(--accent-2) }
+.rc .nf-bar h2 { line-height:1.2 }
+.rc-lead { text-align:left }
+.rc-lead h1 { margin:18px 0 9px }
+.rc .nf-entry { font-size:15px; min-height:72px }
+.rc .nf-entry b,.rc-rank b { color:var(--lime); font-size:14px; flex:none }
+.rc .nf-entry:disabled { opacity:.7 }
+.rc-days { display:grid; grid-template-columns:repeat(7,1fr); justify-items:center; gap:8px 0 }
+.rc-days span { width:36px; height:36px; display:grid; place-items:center; font-weight:600 }
+.rc-days .hit { background:var(--lime); color:var(--bg1); border-radius:50% }
+.rc-rank { margin-bottom:19px }
+.rc-rank div { display:flex; gap:8px; justify-content:space-between }
+.rc-rank progress { width:100%; height:7px; accent-color:var(--accent-2) }
+.rc-rank:first-child progress { accent-color:var(--lime) }
+.rc table { border-collapse:collapse; font-size:14px }
+.rc th,.rc td { padding:16px 2px; border-bottom:1px solid var(--line); text-align:right }
+.rc th:first-child { text-align:left }
+.rc td:last-child { color:var(--lime) }
+.rc thead th { color:var(--muted); text-transform:capitalize }
+.rc #poster { width:min(100%,max(145px,calc((100dvh - 270px) * .5625))); height:auto; align-self:center; border-radius:12px }
+.rc:has(#poster) small { text-align:center }
+.rc-player { --paper:#1c0c2a; --ink:#faf8ff; --action:#cefc70; --on:#1c0c2a;
+  display:grid; grid-template-rows:48px minmax(0,1fr) 68px; height:100%;
+  padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom);
+  background:var(--paper); color:var(--ink); overflow:hidden }
+.rc-player[data-scene="0"] { --paper:#dab6df; --ink:#1c0c2a }
+.rc-player[data-scene="1"] { --paper:#cefc70; --ink:#101012; --action:#1c0c2a; --on:#cefc70 }
+.rc-player[data-scene="2"] { --paper:#bba4ff; --ink:#1c0c2a; --action:#1c0c2a; --on:#bba4ff }
+.rc-player[data-scene="3"] { --paper:#101012 }
+.rc-player[data-scene="4"] { --paper:#210e2e }
+.rc-nav,.rc-footer { display:flex; align-items:center; justify-content:space-between; gap:4px; padding:0 16px }
+.rc-nav button { height:44px; min-width:38px; font-size:26px; display:grid; place-items:center }
+.rc-nav button[data-act=rcJump] { position:relative; display:flex; flex:1; min-width:0 }
+.rc-nav button[data-act=rcJump]::before,.rc-nav button span { position:absolute; height:4px; border-radius:6px; background:var(--ink) }
+.rc-nav button[data-act=rcJump]::before { content:""; width:100%; opacity:.25 }
+.rc-player:is([data-scene="1"],[data-scene="2"]) .rc-play img { filter:brightness(.1) }
+.rc-frame { position:relative; min-height:0; display:grid; place-items:center; container-type:size; align-self:stretch }
+.rc-frame canvas { display:block; width:min(100cqw,56.25cqh); height:auto; pointer-events:none }
+.rc-tap { position:absolute; inset:0; width:100%; height:100% }
+.rc-footer { padding:4px 20px 14px; gap:10px }
+.rc-footer button { height:46px; min-width:44px; font-size:16px; font-weight:800 }
+.rc-footer button:has(img) { border-radius:50%; width:46px; background:var(--action); display:grid; place-items:center }
+.rc-footer .btn { border-radius:28px; background:var(--action); color:var(--on) }
+.rc-footer .rc-text { background:none; color:var(--ink); width:auto; padding:0 5px }
+.rc-footer button[data-act="shareRecap"] { flex:1 }
+.rc-player:not([data-scene="1"],[data-scene="2"]) .rc-footer img { filter:brightness(.1) }
+@media(max-width:350px) {
+  .rc-footer { padding-inline:12px; gap:6px }
+  .rc-footer .btn { font-size:14px }
+  .rc-link { font-size:16px; gap:10px }
+  .rc-link .rc-photo { width:62px; height:62px }
+  .rc table { font-size:12px }
+  .rc .nf-entry { font-size:14px }
+}

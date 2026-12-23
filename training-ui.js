@@ -55,6 +55,7 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
 
   mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go,back,openSheet,
     esc,fmt,icon,button,body,dayName});
+  mountRecap({SCREENS,AFTER,A,read,render,go,back,body,icon,button,esc,fmt,toast});
 
   function dates() {
     return G.week(selectedDay()).map((key,i)=>({...G.entry(read(),key),short:weekdays[i]}));
