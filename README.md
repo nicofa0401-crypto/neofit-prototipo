@@ -23,7 +23,7 @@ node server/index.js
 # depois abra http://localhost:8787
 ```
 
-O servidor entrega o aplicativo e a API no mesmo endereço. O banco, as fotos, os backups e os e-mails de teste ficam em server/data, que não entra no Git. Sem SMTP configurado, os links de confirmação e de nova senha são gravados em server/data/outbox.
+No Windows, dois cliques em `Abrir NeoFit.cmd` fazem o mesmo e abrem o navegador. O servidor entrega o aplicativo e a API no mesmo endereço. O banco, as fotos, os backups e os e-mails de teste ficam em server/data, que não entra no Git. Sem SMTP configurado, os links de confirmação e de nova senha são gravados em server/data/outbox.
 
 | Variável | Uso | Padrão |
 | --- | --- | --- |
