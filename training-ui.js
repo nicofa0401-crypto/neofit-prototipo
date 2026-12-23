@@ -1,0 +1,269 @@
+// Interface de treino. Os dados ficam no mesmo armazenamento da aplicação.
+function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, openSheet,
+  closeSheet, toast, read, persist, week, todayTitle, render}) {
+  const W = Workout;
+  const icon = (name,size=22) => `<img class="symbol" alt="" width="${size}" height="${size}" src="assets/icons/${name}.svg">`;
+  const brand = '<span class="brand"><i></i>NeoFit</span>';
+  const photo = (i,cls='') => `<img class="cover ${cls}" alt="" src="assets/fit${i}.jpg">`;
+  const button = (act,label,cls='') => `<button type="button" class="btn ${cls}" data-act="${act}">${label}</button>`;
+  const row = (act,symbol,label) => `<button class="nf-row" data-act="${act}">${icon(symbol)}${label}${I.chev()}</button>`;
+  const clock = ms => `${Math.floor(ms/60000)}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}`;
+  const dayName = date => date.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}).replace('-feira','');
+  const dateOf = record => new Date(record.day+'T12:00:00');
+  const last = log => log[log.length-1];
+  const label = item => item.kg == null ? 'Concluída' : `${fmt(item.kg)} kg × ${item.reps}`;
+  const body = (content,cls='') => `<div class="body nf ${cls}">${content}</div>`;
+  const getRun = () => read().run;
+  const update = run => persist({...read(),run});
+  const total = plan => plan.reduce((sum,item)=>sum+item.sets,0);
+  const screen = name => go(name,{}, {replace:true,anim:'fade'});
+  const bar = `<header class="nf-bar">${brand}<button aria-label="Ajuda" data-act="help">?</button>
+    <button aria-label="Notificações" data-act="bell">${icon('avisos')}</button></header>`;
+  let interval;
+  let selected = null;
+  let viewed = null;
+  let editing = null;
+
+  SCREENS.tour = () => {
+    const state = read();
+    const options = [['series','progresso','Registrar séries','Cargas e repetições'],
+      ['nutri','nutricao','Nutrição','Refeições e água'],['comu','comunidade','Comunidade','Grupos e conversas']];
+    return body(`<header class="nf-bar">${brand}<button data-act="intro">Ver tour</button></header>
+      ${photo(10,'welcome')}<h1>O que você quer acompanhar?</h1><p>O treino do dia já está incluído.</p>
+      <div class="options">${options.map(([key,symbol,title,desc])=>`
+        <button role="switch" aria-checked="${state.parts[key]}" data-act="part" data-k="${key}">
+          ${icon(symbol)}<span><b>${title}</b><small>${desc}</small></span>
+          <i class="tog ${state.parts[key]?'on':''}"></i>
+        </button>`).join('')}</div>
+      <p class="hint">Mude suas escolhas em Perfil e Configurações.</p>
+      ${button('tourEnd','Ver treino de hoje','bottom')}`,'stack');
+  };
+  SCREENS.intro = () => body(`${header('Como usar','')}
+    ${photo(0,'intro')}<h1>Seu primeiro treino</h1>
+    ${[['Escolha o dia','Toque em uma data para ver o treino.'],['Ajuste os exercícios','Abra o editor ou use uma ficha salva.'],
+       ['Registre as séries','Ajuste a carga e confirme as repetições.'],['Veja sua evolução','Consulte seu histórico de séries.']]
+      .map(([t,d],i)=>`<div class="guide"><strong>0${i+1}</strong><span><b>${t}</b><small>${d}</small></span></div>`).join('')}
+    ${button('back',read().tourDone?'Voltar ao treino':'Escolher preferências','bottom')}`,'stack');
+
+  function dates() {
+    const today = new Date();
+    const monday = new Date(today);
+    monday.setHours(12,0,0,0);
+    monday.setDate(today.getDate()-(today.getDay()+6)%7);
+    return week.map((w,i)=>{
+      const date = new Date(monday);
+      date.setDate(monday.getDate()+i);
+      const key = W.localDay(date);
+      const done = read().sessions.find(s=>s.day===key && !s.partial);
+      return {date, key, short:w.d, plan:w, done, today:key===W.localDay(today)};
+    });
+  }
+  function weekly(items,active) {
+    const count = items.filter(item=>item.done).length;
+    return `<div class="week-nav"><h2>Sua semana</h2><button data-act="trail">Ver trilha</button></div>
+      <div class="dates">${items.map(item=>`<button aria-label="${dayName(item.date)}${item.done?', concluído':''}"
+        aria-pressed="${item===active}" data-act="selectDate" data-key="${item.key}">
+        ${item.short}<b>${item.date.getDate()}</b><small>${item.done?'✓':item.today?'hoje':'·'}</small>
+      </button>`).join('')}</div>
+      <div class="week-meter"><i style="width:${count/7*100}%"></i></div>
+      <p>${count===1?'1 dia de treino':count+' dias de treino'} nesta semana</p>`;
+  }
+  function dayContent(item) {
+    const {done,date,today,plan} = item;
+    const state = read();
+    const r = state.run;
+    if (r && today) return `<div class="resume"><strong>Treino ${r.pausedAt==null?'em andamento':'pausado'}</strong>
+      <h1>${esc(r.title)}</h1><p>${esc(r.plan[r.i].n)} · série ${r.set} de ${r.plan[r.i].sets}</p>
+      <p>${clock(W.duration(r,Date.now()))} · ${r.log.length} de ${total(r.plan)} séries</p>
+      ${button('resume','Retomar treino')}${button('pause','Ver opções do treino','linklike')}</div>`;
+    if (done) return `${photo(1)}<strong>Concluído · ${dayName(date)}</strong><h1>${esc(done.title)}</h1>
+      <p>${clock(done.durationMs)} · ${done.log.length} séries</p>
+      <button class="btn" data-act="details" data-id="${esc(done.id)}">Ver resumo</button>
+      ${today?button('start','Iniciar outro treino','linklike'):''}`;
+    if (!today) {
+      const example = plan.ex || [];
+      const previous = item.key < W.localDay(Date.now());
+      return `<strong>${dayName(date)}</strong><h1>${previous?'Sem treino concluído':esc(plan.t)}</h1>
+        ${previous?'<p>Veja as sessões parciais no histórico.</p>':
+          '<p>Programação de exemplo</p>'+example.map(ex=>`<p>${esc(ex.n)} · ${ex.sets} × ${ex.reps}</p>`).join('')}
+        ${button('today','Voltar para hoje','sec')}`;
+    }
+    return `${photo(9)}<strong>${dayName(date)}</strong><h1>${esc(todayTitle())}</h1>
+      <p>${state.today.length} exercícios · ${total(state.today)} séries</p>
+      ${state.today.length?button('start',icon('iniciar',19)+' Iniciar treino'):''}
+      ${row('goMontar','lista',state.today.length?'Ver e editar treino':'Montar treino')}`;
+  }
+  SCREENS.treino = () => {
+    const days = dates();
+    const active = days.find(d=>d.key===selected)||days.find(d=>d.today);
+    return body(bar+weekly(days,active)+dayContent(active)+row('history','progresso','Histórico de treinos'),'with-tabs home');
+  };
+  SCREENS.trilha = () => {
+    const items = dates();
+    const xs = [108,233,123,237,115,224,136];
+    const path = xs.reduce((line,x,i)=>{
+      const y = 470-i*67;
+      return i ? line+' C'+xs[i-1]+' '+(y+31)+' '+x+' '+(y+36)+' '+x+' '+y : 'M'+x+' '+y;
+    },'');
+    return body(`${header('Trilha semanal','')}
+      <div class="nf-map">
+      <svg viewBox="0 0 350 540" preserveAspectRatio="none" aria-hidden="true">
+        <path d="${path}" stroke="#09090f" stroke-width="17" fill="none"/>
+        <path d="${path}" stroke="#6f6097" stroke-width="8" fill="none"/></svg>
+      ${items.map((item,i)=>`<button class="${item.done?'done':item.today?'current':''}" data-act="mapDate" data-key="${item.key}"
+        style="left:${xs[i]/3.5}%;top:${(470-i*67)/5.4}%">
+        ${icon(item.done?'feito':i===6&&!item.today?'descanso':'treino',20)}
+        <span>${item.today?'Hoje':item.short} · ${item.date.getDate()}</span></button>`).join('')}</div>
+      ${button('today','Ver treino de hoje','sec')}`);
+  };
+  const running = () => screen(W.rest(getRun(),Date.now()) ? 'descanso' : 'ativo');
+  function runTop(title) {
+    return `<header class="nf-bar"><button aria-label="Pausar e sair" data-act="pause">${icon('voltar')}</button>
+      <h2>${esc(title)}</h2><button data-act="pause">Pausar</button></header>`;
+  }
+  function stepper(key,title,value,step) {
+    const change = (dir,symbol) => `<button aria-label="${dir<0?'Diminuir':'Aumentar'} ${title.toLowerCase()}"
+      data-act="step" data-key="${key}" data-change="${step*dir}">${symbol}</button>`;
+    return `<div class="nf-step"><p>${title}</p><div>${change(-1,'−')}<b>${fmt(value)}</b>${change(1,'+')}</div></div>`;
+  }
+  SCREENS.ativo = () => {
+    const r=getRun(), ex=r.plan[r.i], previous=last(r.log);
+    return body(`${runTop(r.title)}
+      <div class="nf-between"><strong>Exercício ${r.i+1} de ${r.plan.length}</strong><b id="clock">${clock(W.duration(r,Date.now()))}</b></div>
+      <div class="pieces">${r.plan.map((p,i)=>`<i style="--progress:${i<r.i?100:i===r.i?(r.set-1)/p.sets*100:0}%"></i>`).join('')}</div>
+      <h1>${esc(ex.n)}</h1><p>Série ${r.set} de ${ex.sets} · ${esc(ex.eq)}</p>
+      ${r.track ? stepper('kg','Carga em kg',r.kg,2.5)+stepper('reps','Repetições',r.reps,1)
+        : '<p class="resume">Registro de cargas e repetições desligado. Confirme cada série ao terminar.</p>'}
+      ${previous && r.track ? `<button class="correction" data-act="correct" data-index="${r.log.length-1}">
+        <span>✓ ${esc(previous.n)} · série ${previous.set}<small>${label(previous)}</small></span>Corrigir</button>`:''}
+      ${button('complete',r.i===r.plan.length-1 && r.set===ex.sets?'Concluir treino':'Concluir série '+r.set,'bottom')}`,'stack active-run');
+  };
+  SCREENS.descanso = () => {
+    const r=getRun(), ex=r.plan[r.i], previous=last(r.log), left=W.rest(r,Date.now());
+    return body(`${runTop('Descanso')}
+      <p class="center">${esc(previous.n)} · série ${previous.set} concluída</p>
+      <div id="timer" style="--left:${left/r.restTotal*360}deg"><div><b id="remaining" role="timer">${clock(left*1000)}</b>
+        <small>de ${clock(r.restTotal*1000)}</small></div></div>
+      <div class="rest-actions"><button data-act="rest" data-change="-15">−15 s</button><button data-act="rest" data-change="15">+15 s</button></div>
+      <strong>Próxima série</strong><div class="nf-between"><h2>${esc(ex.n)}</h2><span>${r.set} de ${ex.sets}</span></div>
+      ${r.track && r.i===previous.i?`<p>Última série · ${label(previous)}</p>`:''}
+      ${button('skip','Pular descanso','bottom')}`,'stack');
+  };
+  AFTER.ativo = AFTER.descanso = () => {
+    clearInterval(interval);
+    interval = setInterval(()=>{
+      const run=getRun(), timer=document.getElementById('timer'), elapsed=document.getElementById('clock');
+      if(!run || run.pausedAt!=null || (!timer && !elapsed)) return clearInterval(interval);
+      const now = Date.now();
+      if(elapsed) elapsed.textContent=clock(W.duration(run,now));
+      if(timer) {
+        const left=W.rest(run,now);
+        if(!left) {clearInterval(interval);screen('ativo');return;}
+        timer.style.setProperty('--left',left/run.restTotal*360+'deg');
+        document.getElementById('remaining').textContent=clock(left*1000);
+      }
+    },250);
+  };
+  function summary(session) {
+    const count = new Set(session.log.map(s=>s.i)).size;
+    return `<strong>${dayName(dateOf(session))} · ${session.partial?'Parcial':'Concluído'}</strong>
+      <h1>${esc(session.title)}</h1><div class="nf-stats">
+      <span>${clock(session.durationMs)}<small>Duração</small></span><span>${count}<small>Exercícios</small></span>
+      <span>${session.log.length}<small>Séries</small></span></div>`;
+  }
+  SCREENS.resumo = () => body(`<header class="nf-bar">${brand}<button data-act="back">Fechar</button></header>
+    ${photo(1)}${summary(viewed)}<p>Só você vê este registro no dispositivo.</p>
+    ${button('review','Revisar séries','bottom')}${button('today','Voltar ao treino','linklike')}`,'stack');
+  SCREENS.historico = () => body(`${header('Histórico','Treinos neste dispositivo')}
+    ${read().sessions.map(record=>`<button class="nf-entry" data-act="details" data-id="${esc(record.id)}">
+      <span>${esc(record.title)}<small>${dateOf(record).toLocaleDateString('pt-BR')} · ${record.partial?'Parcial':'Concluído'}</small>
+      </span>${clock(record.durationMs)} ${I.chev()}</button>`).join('') || '<p>Seu primeiro treino salvo aparecerá aqui.</p>'}`);
+  SCREENS.series = () => body(`${header('Revisar séries',dateOf(viewed).toLocaleDateString('pt-BR'))}
+    ${viewed.log.map((s,i)=>`${i===0 || viewed.log[i-1].i!==s.i ? `<h2>${esc(s.n)}</h2>`:''}
+      <div class="nf-entry"><span>Série ${s.set}</span>${label(s)}
+        ${viewed.track?`<button aria-label="Editar série ${s.set}" data-act="correct" data-index="${i}">${icon('editar')}</button>`:''}
+      </div>`).join('')}${button('back','Concluir','bottom')}`,'stack');
+  function paused(mode='menu') {
+    const r=getRun();
+    const choices = {
+      menu:`<h1>Treino pausado</h1><p>${esc(r.plan[r.i].n)} · série ${r.set} · ${clock(W.duration(r,Date.now()))}</p>
+        ${button('resume','Continuar treinando')+button('today','Salvar e sair','sec')}
+        ${r.log.length?button('confirmPartial','Encerrar e revisar','sec'):''}
+        ${button('confirmDiscard','Descartar treino','danger')}`,
+      discard:`<h1>Descartar treino?</h1><p>As séries desta sessão serão apagadas.</p>
+        ${button('cancel','Voltar','sec')+button('discard','Descartar sessão','danger')}`,
+      partial:`<h1>Encerrar agora?</h1><p>Você fez ${r.log.length} de ${total(r.plan)} séries. O registro ficará no histórico como parcial.</p>
+        ${button('partial','Salvar treino parcial')+button('cancel','Voltar','sec')}`
+    };
+    return body(`<div class="paused">${choices[mode]}</div>`,'stack');
+  }
+  SCREENS.pausado = ({mode}) => paused(mode);
+  function finish(next) {
+    if(!persist(next)) return;
+    if(next.run) return running();
+    viewed=next.sessions[0];
+    selected=null;
+    tab('treino');
+    go('resumo');
+  }
+  Object.assign(A,{
+    intro:()=>go('intro'),help:()=>go('intro'),trail:()=>go('trilha'),
+    history:()=>go('historico'),
+    today:()=>{selected=null;tab('treino');},
+    selectDate:el=>{selected=el.dataset.key;render('none');},
+    mapDate:el=>{selected=el.dataset.key;tab('treino');},
+    details:el=>{viewed=read().sessions.find(item=>item.id===el.dataset.id);if(viewed)go('resumo');},
+    review:()=>go('series'),
+    start:()=>{
+      const state=read();
+      if(state.run) return A.resume();
+      if(!state.today.length) return go('montar');
+      const run=W.start(state.today,todayTitle(),state.parts.series,Date.now(),crypto.randomUUID());
+      if(update(run)) go('ativo');
+    },
+    step:el=>{
+      const {key,change}=el.dataset;
+      const run=getRun();
+      const value=Math.max(key==='kg'?0:1,run[key]+Number(change));
+      if(update({...run,[key]:value})) {
+        el.parentElement.querySelector('b').textContent=fmt(value);
+      }
+    },
+    complete:()=>finish(W.complete(read(),Date.now())),
+    rest:el=>{if(update(W.adjustRest(getRun(),Number(el.dataset.change),Date.now())))running();},
+    skip:()=>{if(update(W.adjustRest(getRun(),0,Date.now())))running();},
+    pause:()=>{if(update(W.pause(getRun(),Date.now())))screen('pausado');},
+    cancel:()=>screen('pausado'),
+    confirmPartial:()=>go('pausado',{mode:'partial'},{replace:true}),
+    confirmDiscard:()=>go('pausado',{mode:'discard'},{replace:true}),
+    resume:()=>{if(update(W.resume(getRun(),Date.now())))running();},
+    discard:()=>{if(update(null)) A.today();},
+    partial:()=>finish(W.partial(read(),Date.now())),
+    correct:el=>{
+      editing=Number(el.dataset.index);
+      const record=el.closest('.active-run') ? getRun() : viewed;
+      const item=record.log[editing];
+      openSheet(`<h2>Corrigir série ${item.set}</h2><p>${esc(item.n)}</p>
+        <label class="nf-field">Carga em kg<input inputmode="decimal" id="kg" value="${fmt(item.kg).replaceAll('.','')}"></label>
+        <label class="nf-field">Repetições<input inputmode="numeric" id="reps" value="${item.reps}"></label>
+        ${button('applyEdit','Salvar correção')}`,sheet=>sheet.querySelector('#kg').focus());
+    },
+    applyEdit:()=>{
+      const field=id=>document.getElementById(id).value.trim().replace(',','.');
+      const weight=field('kg'), reps=field('reps');
+      if(!/^\d+(\.\d{1,3})?$/.test(weight) || !/^\d+$/.test(reps) || Number(reps)<1 ||
+          !Number.isSafeInteger(Number(reps)) || !Number.isFinite(Number(weight)))
+        return toast('Confira a carga e use repetições inteiras acima de zero.');
+      const active=!!document.querySelector('.active-run');
+      const result=W.correct(active?getRun():viewed,editing,Number(weight),Number(reps));
+      if(active) {
+        if(!update(result))return;
+      } else {
+        const sessions=read().sessions.map(s=>s.id===result.id?result:s);
+        if(!persist({...read(),sessions}))return;
+        viewed=result;
+      }
+      closeSheet(true);render('none');toast('Série corrigida.');
+    }
+  });
+}
