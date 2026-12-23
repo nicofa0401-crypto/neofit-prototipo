@@ -25,6 +25,8 @@ Referência visual e funcional — NeoFit-Fluxos-v3.pdf, 106 páginas. A numera�
 
 A etapa 6 usa um servidor Node.js com SQLite em um único processo. A escolha evita contratar serviços antes do piloto e atende a poucas centenas de pessoas. Trocar por PostgreSQL e armazenamento de objetos só se justifica com mais de um servidor.
 
+Na etapa 7, o mapa mostra os cinco grupos abertos ligados por uma trilha e destaca os que a pessoa participa. A lista traz os mesmos grupos. O mapa é ilustrativo e não usa localização. Vídeos, notificações com o app fechado e grupos abertos criados por usuários ficaram fora desta versão.
+
 O primeiro marco para uso individual reúne as etapas 1 a 4. Nutrição pode avançar após a agenda. Contas e serviços são pré-requisitos para publicar ou conversar de verdade. Cada etapa admite vários commits pequenos. Os critérios acima representam metas, não funcionalidades já entregues.
 
 ## Contratos de dados

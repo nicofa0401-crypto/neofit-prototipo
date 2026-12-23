@@ -44,10 +44,6 @@ async function main() {
     assert.match(await page.locator('.pf-person').innerText(),/<teste>/);
     await click('editProfile');await page.fill('#profileBio','Treino de força e mobilidade');
     await click('saveProfile');await check('perfil-exemplo');
-    await click('myPosts');await click('newPost');
-    await page.fill('#npt','Treino da manhã');await click('publish');
-    assert.equal(await page.locator('.pf-post p').innerText(),'Treino da manhã');
-    await click('back');
     await click('awards');await check('conquistas');
     assert.match(await page.locator('.body').innerText(),/4 semanas seguidas/);
     await click('back');await click('progress');await check('progresso');
@@ -69,7 +65,7 @@ async function main() {
     await click('privacy');await page.locator('[value="Só amigos"]').check();await click('savePrivacy');
     await click('back');await check('perfil-compacto');
     assert.equal(await page.locator('[data-tab]').count(),2);
-    assert.equal(await page.locator('[data-act=myPosts]').count(),0);
+    assert.equal(await page.locator('[data-act=soMine]').count(),0);
     await page.reload();await profile();
     const after=await state();
     assert.deepEqual(after.sessions,before.sessions);

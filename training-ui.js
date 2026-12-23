@@ -1,6 +1,6 @@
 // Interface de treino. Os dados ficam no mesmo armazenamento da aplicação.
 function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, openSheet,
-  closeSheet, toast, read, persist, library, templates, resetApp, render, cloud}) {
+  closeSheet, toast, read, persist, library, templates, resetApp, render, cloud, social}) {
   const W = Workout;
   const icon = (name,size=22) => `<img class="symbol" alt="" width="${size}" height="${size}" src="assets/icons/${name}.svg">`;
   const brand = '<span class="brand"><i></i>NeoFit</span>';
@@ -56,8 +56,10 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
   mountNutrition({SCREENS,AFTER,A,esc,fmt,go,back,tab,openSheet,closeSheet,toast,read,persist,
     render,icon,button,row,body,dayName,weekdays});
   mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go,back,openSheet,
-    esc,fmt,icon,button,body,dayName,cloud});
+    esc,fmt,icon,button,body,dayName,cloud,social,toast,saveVisibility:label=>ui.setVisibility(label)});
   mountAccount({SCREENS,AFTER,A,read,persist,render,go,back,tab,openSheet,closeSheet,toast,esc,fmt,icon,button,body,cloud});
+  const ui=mountCommunity({SCREENS,AFTER,A,read,persist,render,go,back,tab,openSheet,closeSheet,toast,esc,fmt,icon,button,body,dayName,cloud,social});
+  mountChat({SCREENS,AFTER,A,read,persist,render,go,back,openSheet,closeSheet,toast,esc,fmt,icon,button,social,ui,templates});
   mountRecap({SCREENS,AFTER,A,read,render,go,back,body,icon,button,esc,fmt,toast});
 
   function dates() {
@@ -178,7 +180,8 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
       <span>${session.log.length}<small>Séries</small></span></div>`;
   }
   SCREENS.resumo = () => body(`<header class="nf-bar">${brand}<button data-act="back">Fechar</button></header>
-    ${photo(1)}${summary(viewed)}<p>Só você vê este registro no dispositivo.</p>
+    ${photo(1)}${summary(viewed)}<p>Só você vê este registro.</p>
+    ${read().parts.comu && !viewed.partial?button('soShareWorkout','Compartilhar resumo','sec').replace('data-act',`data-id="${esc(viewed.id)}" data-act`):''}
     ${button('review','Revisar séries','bottom')}${button('today','Voltar ao treino','linklike')}`,'stack');
   SCREENS.historico = () => body(`${header('Histórico','Treinos neste dispositivo')}
     ${read().sessions.map(record=>`<button class="nf-entry" data-act="details" data-id="${esc(record.id)}">

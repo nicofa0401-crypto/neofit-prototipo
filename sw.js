@@ -1,12 +1,12 @@
 // Mantém o aplicativo disponível sem conexão. Dados da conta nunca passam por este cache.
-const CACHE='neofit-app-v1', WAIT=4000;
+const CACHE='neofit-app-v2', WAIT=4000;
 const ICONS=['agua','ajuda','ajustes','avancar','avisos','busca','calendario','calistenia','comunidade','corrida','crossfit','descanso','editar',
   'enviar','favorito','feito','fotos','grupo','iniciar','lista','local','mais','mensagem','musculacao','nutricao','pausa','pendente','perfil',
   'privado','progresso','salvar','tempo','treino','trilha','trofeu','voltar','yoga'];
-const FILES=['./','styles.css','training.css','agenda.css','profile.css','recap.css','nutrition.css','account.css',
+const FILES=['./','styles.css','training.css','agenda.css','profile.css','recap.css','nutrition.css','account.css','social.css',
   'workout.js','agenda.js','agenda-ui.js','nutrition.js','media.js','nutrition-ui.js','progress.js','recap.js','assets/recap-art.js',
-  'recap-canvas.js','recap-ui.js','records.js','cloud.js','account-ui.js','profile-ui.js','training-ui.js','app.js',
-  ...ICONS.map(name=>`assets/icons/${name}.svg`),...[0,1,9,10].map(n=>`assets/fit${n}.jpg`)];
+  'recap-canvas.js','recap-ui.js','records.js','cloud.js','account-ui.js','social.js','social-ui.js','chat-ui.js','profile-ui.js','training-ui.js','app.js',
+  ...ICONS.map(name=>`assets/icons/${name}.svg`),...[0,1,3,4,5,6,7,9,10].map(n=>`assets/fit${n}.jpg`)];
 
 addEventListener('install',event=>event.waitUntil(caches.open(CACHE)
   .then(cache=>cache.addAll(FILES.map(file=>new Request(file,{cache:'reload'})))).then(()=>skipWaiting())));

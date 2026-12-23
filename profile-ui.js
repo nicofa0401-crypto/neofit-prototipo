@@ -1,6 +1,6 @@
 // Perfil local. Os resultados são calculados novamente a cada consulta ao histórico.
 function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go,back,openSheet,
-  esc,fmt,icon,button,body,dayName,cloud}) {
+  esc,fmt,icon,button,body,dayName,cloud,social,toast,saveVisibility}) {
   const G=Agenda;
   const summary=()=>Progress.summary(read().sessions);
   const date=key=>G.date(key).toLocaleDateString('pt-BR');
@@ -41,7 +41,8 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
         ${link('psub','salvar','Treinos salvos','','data-k="salvos"')}
         ${link('progress','progresso','Meu progresso')}
         ${link('history','calendario','Histórico de treinos')}
-        ${read().parts.comu?link('myPosts','fotos','Minhas publicações'):''}
+        ${read().parts.comu?link('soMine','fotos','Perfil na comunidade',social.state.me?'@'+esc(social.state.me.handle):''):''}
+        ${read().parts.comu && social.state.moderator?link('soModeration','ajuda','Moderação'):''}
         ${link('guide','ajuda','Ajuda e tour')}</div>`,'with-tabs');
   };
   SCREENS.editProfile=()=>{
@@ -146,13 +147,6 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
       ${button('newTemplate','Criar novo treino','bottom')}`);
   };
   const privacyLink=()=>link('privacy','privado','Privacidade do perfil',esc(read().privacy));
-  SCREENS.myPosts=()=>page(top('Publicações')+identity()+`
-    <p>Seus posts neste navegador. A comunidade ainda funciona em modo de demonstração.</p>
-    <div>${read().posts.map(p=>`<article class="pf-post"><strong>${esc(p.where)}</strong>
-      ${p.ph && p.ph.startsWith('blob:')?`<img alt="Foto da publicação" src="${esc(p.ph)}">`:''}
-      <p>${esc(p.text||(p.ach?'Treino concluído':'Mídia indisponível'))}</p></article>`).join('')||
-      '<p>Você ainda não criou uma publicação.</p>'}</div>
-    ${privacyLink()}${button('newPost','Criar publicação local','bottom')}`);
   const settings=[
     ['series','progresso','Registrar séries','Cargas e repetições nos próximos treinos'],
     ['nutri','nutricao','Nutrição','Refeições e água'],
@@ -169,9 +163,9 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
       ${link('account','enviar','Conta e sincronização',esc(cloud.label()))}
       ${cloud.state.linked?'':link('reset','voltar','Recomeçar o protótipo')}</div>`);
   SCREENS.privacy=()=>page(top('Privacidade')+`<div><h1>Quem pode ver seu perfil?</h1>
-    <p>Esta preferência fica salva no dispositivo. O perfil ainda não é compartilhado pela internet.</p></div>
-    <div>${[['Público','Qualquer pessoa no aplicativo','comunidade'],['Só amigos','Pessoas da sua lista de amigos','grupo'],
-      ['Privado','Apenas você','privado']].map(([label,desc,symbol])=>`<label class="nf-entry">${icon(symbol)}
+    <p>${social.state.me?'Vale para seu perfil na comunidade.':'Esta escolha vale quando você criar um perfil na comunidade.'} Cada publicação tem uma escolha de público própria. Treinos, refeições e cargas continuam privados.</p></div>
+    <div>${[['Público','Qualquer pessoa no aplicativo','comunidade'],['Só amigos','Outras pessoas veem só nome, foto e @usuário','grupo'],
+      ['Privado','Só amigos encontram você na busca','privado']].map(([label,desc,symbol])=>`<label class="nf-entry">${icon(symbol)}
         <span>${label}<small>${desc}</small></span><input type="radio" name="visibility" value="${label}" ${read().privacy===label?'checked':''}></label>`).join('')}</div>
     ${button('savePrivacy','Salvar privacidade','bottom')}`);
   SCREENS.guide=()=>page(top('Ajuda e tour')+`<div>${link('intro','iniciar','Rever o tour')}
@@ -187,13 +181,15 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
     const state=read(),today=G.today();
     const upcoming=Object.keys(state.agenda).filter(key=>key>=today && G.entry(state,key).status==='Planejado').sort().slice(0,3);
     const recent=summary().earned.slice(0,3);
-    return page(top('Notificações')+`<div><strong>Próximos treinos</strong>
+    return page(top('Notificações')+`<div id="soNotices" hidden></div><div><strong>Próximos treinos</strong>
       ${upcoming.map(key=>`<button class="nf-entry" data-act="mapDate" data-key="${key}">${icon('calendario')}
         <span>${esc(state.agenda[key].t)}<small>${dayName(G.date(key))}</small></span>${icon('avancar',18)}</button>`).join('')||
         '<p>Sem treinos agendados.</p>'}</div>
       <div><strong>Conquistas recentes</strong>${recent.map(a=>link('awards',a.icon,a.name,date(a.day))).join('')||
         '<p>Nenhuma conquista ainda.</p>'}</div>`);
   };
+
+  AFTER.notices=()=>{if(read().parts.comu)A.fillNotices();};
 
   function update(patch) {
     if(persist({...read(),...patch}))back();
@@ -222,9 +218,14 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
       if(favorites.has(key))favorites.delete(key);else favorites.add(key);
       refresh({favorites:[...favorites]},el);
     },
-    myPosts:()=>go('myPosts'),guide:()=>go('guide'),bell:()=>go('notices'),
+    guide:()=>go('guide'),bell:()=>go('notices'),
     config:()=>go('config'),privacy:()=>go('privacy'),
-    savePrivacy:()=>update({privacy:document.querySelector('[name="visibility"]:checked').value}),
+    savePrivacy:async el=>{
+      const {value}=document.querySelector('[name="visibility"]:checked');
+      el.disabled=true;
+      try {await saveVisibility(value);} catch(error) {el.disabled=false;return toast(error.message);}
+      if(el.isConnected)update({privacy:value});else persist({...read(),privacy:value});
+    },
     part:el=>{
       const key=el.dataset.k;
       refresh({parts:{...read().parts,[key]:!read().parts[key]}},el);

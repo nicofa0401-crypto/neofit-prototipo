@@ -36,6 +36,10 @@ O servidor entrega o aplicativo e a API no mesmo endereço. O banco, as fotos, o
 
 O servidor cria um backup por dia e mantém os sete últimos. Para fazer à mão, use `node server/backup.js criar` ou `listar`. Para restaurar, pare o servidor e use `node server/backup.js restaurar <nome>`. Os dados que estavam em uso ficam em uma pasta ao lado e precisam ser apagados depois da conferência. Contas excluídas não voltam.
 
+Para dar ou retirar o papel de moderação, use `node server/moderation.js moderador <e-mail>` ou `comum <e-mail>`. Quem modera vê as denúncias em Perfil → Moderação e edita o aviso fixado dos grupos abertos. `suspender` e `reativar` controlam a participação de uma conta na comunidade.
+
+A comunidade só funciona em um processo do servidor, porque os avisos em tempo real ficam na memória. Um proxy na frente precisa repassar /api/social/live sem guardar a resposta.
+
 ## Versão de desenvolvimento
 
 Consulte [PLANO.md](PLANO.md) para ver a ordem das entregas, as páginas de referência e os critérios de aceite.
@@ -49,7 +53,7 @@ Consulte [PLANO.md](PLANO.md) para ver a ordem das entregas, as páginas de refe
 - Consulte ou corrija as séries em Histórico de treinos. Encerramentos parciais ficam identificados. O resumo semanal conta dias com pelo menos uma conclusão.
 - Em Perfil, toque no nome para personalizá-lo. Os indicadores usam o histórico local. Cada treino concluído conta uma vez e várias sessões na mesma data somam um dia ativo. A sequência conta semanas consecutivas de segunda a domingo com treino concluído. A semana atual pode continuar a sequência até domingo.
 - Em Meu progresso, escolha o exercício, o equipamento e as repetições. O gráfico mostra a maior carga semanal nas últimas seis semanas ou nos três meses de calendário mais recentes, incluindo o atual. Em um ano, mostra os máximos dos últimos doze meses de calendário. Períodos sem carga ficam em branco. A primeira marca é a referência. Para revisar uma série, abra a data na lista abaixo do gráfico.
-- Em Treinos salvos, marque a estrela para favoritar uma ficha. Nos ajustes, desativar uma área mantém seus dados. A opção Privacidade registra uma preferência local. Recomeçar exige confirmação e apaga os dados do NeoFit neste navegador.
+- Em Treinos salvos, marque a estrela para favoritar uma ficha. Nos ajustes, desativar uma área mantém seus dados. A opção Privacidade define quem pode ver o perfil na comunidade. Recomeçar exige confirmação e apaga os dados do NeoFit neste navegador.
 - Em Perfil → Sua retrospectiva, abra o último mês fechado ou escolha outro mês no arquivo. O mês atual entra no dia 1º do próximo mês. Somente sessões concluídas contam. A estampa mostra os dias ativos das semanas completas e o calendário detalha o mês inteiro. Cada exercício conta uma vez por treino no ranking e no máximo uma vez no total mensal de recordes.
 - Toque em Começar para assistir às seis cenas. É possível pausar, avançar, usar as setas do teclado ou escolher uma cena no topo. Com movimento reduzido, o avanço é manual. Na última cena, toque em Comparar ou Compartilhar. O pôster PNG de 1080 × 1920 omite o perfil e as cargas por padrão. Ative a opção de recordes para mostrar até três exercícios e confira a prévia antes de salvar. Nada é enviado a um servidor.
 - Em Nutrição, escolha o dia na semana ou no calendário e registre as refeições com foto, anotação ou valores. É possível repetir o mesmo tipo de refeição. Datas futuras ficam bloqueadas. Os totais somam só o que foi preenchido e avisam quando falta a caloria de alguma refeição.
@@ -57,8 +61,12 @@ Consulte [PLANO.md](PLANO.md) para ver a ordem das entregas, as páginas de refe
 - Em Hidratação, adicione bebidas por volume e quantidade. Todas somam no total do dia. Corrija ou exclua um item em Ver bebidas do dia.
 - Em Fase da dieta, escolha bulking, cutting, manutenção ou outra fase, ou crie dietas próprias. Cada opção guarda as suas metas de calorias, macros e água. Uma mudança vale a partir do dia em que foi feita e os dias anteriores mantêm as metas que tinham. O app não calcula nem recomenda metas.
 - Na atualização desta versão, as refeições de exemplo saem do diário. O que você anotou na semana fixa do protótipo passa para as datas de 14 a 20 de dezembro de 2026. Fotos daquela versão não eram gravadas e não podem ser recuperadas.
-- A comunidade ainda usa dados de demonstração. As publicações criadas aqui ficam no navegador. Anexos da comunidade duram até recarregar a página. As publicações ainda não vão para o servidor.
-- Em Perfil → Conta e sincronização, crie uma conta ou entre. Se o navegador já tiver registros, o app pergunta antes de juntar à conta. Treinos, fichas, agenda, nutrição, fotos, perfil e ajustes são sincronizados. O treino em andamento fica no aparelho até ser concluído. A comunidade de demonstração não é enviada.
+- A comunidade exige conta e conexão. Crie um perfil com nome, @usuário e foto e escolha quem pode vê-lo. As publicações, conversas e grupos de demonstração das versões anteriores deixaram de aparecer.
+- Vocês são amigos quando um segue o outro. Só amigos trocam mensagens diretas e entram em grupos fechados por convite. Cada publicação vai para todos, só amigos ou um dos grupos abertos, e o app mostra o que será publicado antes de enviar. Stories aceitam uma foto e somem em 24 horas. Vídeos ainda não são aceitos.
+- Um treino concluído pode virar publicação com nome, data, duração e totais. Uma ficha pode ser enviada em uma conversa e salva por quem recebe. As cargas nunca são enviadas. Refeições, histórico e localização não têm como ser compartilhados.
+- As mensagens chegam em tempo real enquanto o app está aberto. Não há notificação com o app fechado.
+- Bloquear desfaz a amizade e esconde os dois lados. Denúncias chegam à moderação com uma cópia do conteúdo.
+- Em Perfil → Conta e sincronização, crie uma conta ou entre. Se o navegador já tiver registros, o app pergunta antes de juntar à conta. Treinos, fichas, agenda, nutrição, fotos, perfil e ajustes são sincronizados. O treino em andamento fica no aparelho até ser concluído.
 - Sem conexão, o app abre pelo endereço do servidor depois da primeira visita e guarda as mudanças para enviar depois. Se dois aparelhos mudarem o mesmo registro, vale a edição mais recente. Uma edição prevalece sobre uma exclusão. Os horários vêm do relógio de cada aparelho.
 - Em Cópia em arquivo, salve registros e fotos em um arquivo e restaure em outro navegador. Use essa opção para levar ao servidor o que foi registrado ao abrir index.html diretamente.
 - Sair da conta remove os registros do navegador e mantém os da conta. Excluir a conta pede a senha e apaga registros e fotos do servidor. Os backups vencem depois de sete cópias diárias.
@@ -73,10 +81,12 @@ A aplicação não exige instalação. O navegador busca Manrope e Inter no Goog
 - agenda.js reúne as regras de datas, fichas e reposições. agenda-ui.js apresenta calendário, editor e biblioteca.
 - nutrition.js reúne as regras do diário, das metas e das fases. media.js prepara e guarda as fotos. nutrition-ui.js e nutrition.css apresentam o diário.
 - records.js divide o estado em registros e valida cada um, no navegador e no servidor. cloud.js cuida da conta e da sincronização. account-ui.js e account.css apresentam as telas de conta e as cópias. sw.js guarda os arquivos do app para uso sem conexão. Um arquivo novo precisa entrar na lista dele.
+- social.js conversa com a API da comunidade e recebe os avisos em tempo real. social-ui.js apresenta feed, stories, pessoas, grupos e moderação. chat-ui.js apresenta as conversas. social.css define os estilos.
+- server/social.js reúne as rotas da comunidade, social-rules.js as regras de quem vê o quê, live.js os avisos em tempo real e shared-photos.js as fotos publicadas.
 - server/app.js reúne as rotas. auth.js cuida de senhas e sessões, sync.js das revisões, photos.js das fotos, db.js do banco, mail.js dos e-mails e backup.js das cópias.
 - progress.js calcula indicadores e séries do gráfico. profile-ui.js apresenta o perfil, as conquistas, o progresso e os ajustes.
 - recap.js consolida os meses e filtra os campos exportados. recap-ui.js e recap.css controlam o arquivo e a reprodução. recap-canvas.js desenha as cenas e o pôster. assets/recap-art.js incorpora as artes WebP para permitir salvar o PNG ao abrir index.html diretamente.
-- styles.css, training.css, agenda.css e profile.css definem os estilos. assets contém as fotos e os símbolos do redesenho. img guarda os recursos anteriores.
+- styles.css, training.css, agenda.css e profile.css definem os estilos. assets contém as fotos e os símbolos do redesenho. img guarda recursos anteriores que o app não usa mais. Dois deles servem aos testes.
 
 Rode os testes de domínio e do servidor com Node.js 24 ou superior. Para a jornada em navegador, disponibilize o pacote Playwright e o Microsoft Edge ou indique outro canal Chromium pela variável BROWSER_CHANNEL. O teste abre um perfil temporário, sem alterar os registros do usuário.
 
@@ -88,8 +98,9 @@ node tests/profile-browser.cjs
 node tests/recap-browser.cjs
 node tests/nutrition-browser.cjs
 node tests/account-browser.cjs
+node tests/social-browser.cjs
 ```
 
 ## Créditos
 
-Símbolos vetoriais próprios do NeoFit. Ícones 3D de [Icons8](https://icons8.com) nas telas antigas. Mapas e fotos de exemplo gerados para o projeto.
+Símbolos vetoriais próprios do NeoFit. Ícones 3D de [Icons8](https://icons8.com) na pasta img. Mapas e fotos de exemplo gerados para o projeto.
