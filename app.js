@@ -18,15 +18,16 @@ const LIB={
   Braços:[['Rosca direta','barra'],['Rosca martelo','halteres'],['Tríceps pulley','polia'],['Tríceps testa','barra W'],['Tríceps corda','polia'],['Tríceps francês','halter']],
 };
 const equipOf=n=>{for(const g in LIB){const e=LIB[g].find(e=>e[0]===n);if(e)return e[1]}return 'livre'};
-const ex=(n,sets,reps,kg)=>({n,sets,reps,kg,eq:equipOf(n)});
+// Os modelos não sugerem carga. Quem define é a pessoa.
+const ex=(n,sets,reps)=>({n,sets,reps,kg:0,eq:equipOf(n)});
 const SAVED=[
-  {t:'Peito e Tríceps',ex:[ex('Supino reto',4,10,40),ex('Supino inclinado',3,10,22),ex('Crucifixo',3,12,12),ex('Tríceps pulley',4,12,25),ex('Tríceps testa',3,10,20)]},
-  {t:'Costas e Bíceps',ex:[ex('Puxada frontal',4,10,55),ex('Remada curvada',4,10,40),ex('Remada baixa',3,12,45),ex('Rosca direta',3,12,14),ex('Rosca martelo',3,12,12)]},
-  {t:'Pernas',ex:[ex('Agachamento livre',4,8,80),ex('Leg press',4,12,160),ex('Cadeira extensora',3,12,45),ex('Mesa flexora',3,12,35)]},
-  {t:'Braços',ex:[ex('Rosca direta',3,12,14),ex('Rosca martelo',3,10,12),ex('Tríceps corda',3,12,25),ex('Tríceps francês',3,10,14)]},
-  {t:'Ombros',ex:[ex('Desenvolvimento',4,10,18),ex('Elevação lateral',3,15,8),ex('Elevação frontal',3,12,8),ex('Crucifixo inverso',3,12,6)]},
-  {t:'Pernas e Glúteos',ex:[ex('Agachamento livre',3,10,70),ex('Stiff',4,10,40),ex('Elevação pélvica',4,12,60),ex('Afundo',3,12,12)]},
-  {t:'Full body iniciante',ex:[ex('Agachamento livre',3,12,30),ex('Supino reto',3,12,30),ex('Remada baixa',3,12,30),ex('Desenvolvimento',3,12,10),ex('Rosca direta',3,12,8),ex('Tríceps pulley',3,12,15),ex('Elevação pélvica',3,12,30)]},
+  {t:'Peito e Tríceps',ex:[ex('Supino reto',4,10),ex('Supino inclinado',3,10),ex('Crucifixo',3,12),ex('Tríceps pulley',4,12),ex('Tríceps testa',3,10)]},
+  {t:'Costas e Bíceps',ex:[ex('Puxada frontal',4,10),ex('Remada curvada',4,10),ex('Remada baixa',3,12),ex('Rosca direta',3,12),ex('Rosca martelo',3,12)]},
+  {t:'Pernas',ex:[ex('Agachamento livre',4,8),ex('Leg press',4,12),ex('Cadeira extensora',3,12),ex('Mesa flexora',3,12)]},
+  {t:'Braços',ex:[ex('Rosca direta',3,12),ex('Rosca martelo',3,10),ex('Tríceps corda',3,12),ex('Tríceps francês',3,10)]},
+  {t:'Ombros',ex:[ex('Desenvolvimento',4,10),ex('Elevação lateral',3,15),ex('Elevação frontal',3,12),ex('Crucifixo inverso',3,12)]},
+  {t:'Pernas e Glúteos',ex:[ex('Agachamento livre',3,10),ex('Stiff',4,10),ex('Elevação pélvica',4,12),ex('Afundo',3,12)]},
+  {t:'Full body iniciante',ex:[ex('Agachamento livre',3,12),ex('Supino reto',3,12),ex('Remada baixa',3,12),ex('Desenvolvimento',3,12),ex('Rosca direta',3,12),ex('Tríceps pulley',3,12),ex('Elevação pélvica',3,12)]},
 ];
 const templates=()=>[...S.templates,...SAVED];
 /* ============ estado ============ */
@@ -36,14 +37,23 @@ const fresh=()=>({
   parts:{series:true,nutri:true,comu:true,dicas:true},privacy:'Privado',
   profile:{name:'',bio:''},favorites:[],
   sessions:[],
-  today:SAVED[0].ex,
+  today:[],
   run:null,
   nutri:Nutrition.fresh(),
 });
 let S;
 let unreadable = false;
 let stored = null;
-const prepare = state => Records.migrate(Nutrition.migrate(Agenda.migrate(Workout.restore({...fresh(),...state}, Date.now()))));
+// O treino de exemplo e a comunidade fictícia das versões de teste saem na primeira abertura.
+const DEMO=[['Supino reto',4,10,40],['Supino inclinado',3,10,22],['Crucifixo',3,12,12],['Tríceps pulley',4,12,25],['Tríceps testa',3,10,20]];
+function withoutDemo({likes,joined,chats,unread,...state}) {
+  const [day,...others]=Object.keys(state.agenda);
+  const plan=state.agenda[day];
+  const untouched=plan && !others.length && !state.sessions.length && !state.run && day<=Agenda.today() && plan.t===SAVED[0].t &&
+    JSON.stringify(plan.ex.map(e=>[e.n,e.sets,e.reps,e.kg]))===JSON.stringify(DEMO);
+  return untouched?{...state,agenda:{}}:state;
+}
+const prepare = state => withoutDemo(Records.migrate(Nutrition.migrate(Agenda.migrate(Workout.restore({...fresh(),...state}, Date.now())))));
 function load() {
   stored = localStorage.getItem(KEY);
   S = prepare(JSON.parse(stored || '{}'));
@@ -142,7 +152,7 @@ const catchUp=()=>{if(adopt())refresh();};
 addEventListener('storage',e=>{if(e.key===KEY || e.key===null)catchUp();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)catchUp();});
 addEventListener('pageshow',e=>{if(e.persisted)catchUp();});
-cloud=mountCloud({read:()=>S,persist,idle,refresh,fresh:()=>prepare({}),sample:Agenda.clone(SAVED[0]),
+cloud=mountCloud({read:()=>S,persist,idle,refresh,fresh:()=>prepare({}),
   photosOf:state=>Nutrition.photos(state.nutri),wipe:resetApp});
 social=mountSocial({cloud,active:()=>S.parts.comu,changed:renderTabs});
 mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, openSheet, closeSheet,

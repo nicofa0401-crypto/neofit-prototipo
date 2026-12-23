@@ -61,7 +61,7 @@ function mountAgenda({SCREENS,AFTER,A,esc,fmt,go,back,openSheet,closeSheet,toast
       <div id="exercises">${plan.ex.map((e,i)=>`<div class="ag-ex">
         <span class="ag-grip" aria-hidden="true">${i+1}</span>
         <button data-act="editExercise" data-i="${i}">${esc(e.n)}
-          <small>${e.sets} × ${e.reps} · ${esc(e.eq)} · ${fmt(e.kg)} kg · ${e.rest??90} s</small></button>
+          <small>${e.sets} × ${e.reps} · ${esc(e.eq)} · ${e.kg?fmt(e.kg)+' kg':'sem carga'} · ${e.rest??90} s</small></button>
         <button aria-label="Opções de ${esc(e.n)}" data-act="exerciseMenu" data-i="${i}">•••</button></div>`).join('')}
         ${row('goAdd','mais','Adicionar exercício')+row('savedPlans','salvar','Usar treino salvo')}</div>
       ${plan.ex.length>1?'<small>Arraste pelo número ou use o menu ••• para mudar a ordem.</small>':''}

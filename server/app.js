@@ -17,7 +17,7 @@ const ROOT=path.join(__dirname,'..');
 const TYPES={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',
   svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg'};
 // Só estes caminhos são públicos. O código do servidor, os testes e os dados ficam de fora.
-const PUBLIC=/^\/(?:[\w-]+\.(?:js|css|html)|(?:assets|img)\/(?:[\w-]+\/)*[\w-]+\.(?:js|svg|png|jpg))$/;
+const PUBLIC=/^\/(?:[\w-]+\.(?:js|css|html)|assets\/(?:[\w-]+\/)*[\w-]+\.(?:js|svg|png|jpg))$/;
 const HEADERS={
   'Content-Security-Policy':["default-src 'self'","style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     'font-src https://fonts.gstatic.com',"img-src 'self' blob: data:","object-src 'none'","base-uri 'none'",

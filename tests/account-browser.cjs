@@ -56,7 +56,7 @@ async function main() {
     const local=await device('local');
     await local.page.goto(pathToFileURL(path.resolve('index.html')).href);
     await local.click('tourEnd');
-    await meal(local,'Do arquivo','img/prato.jpg');
+    await meal(local,'Do arquivo','assets/fit9.jpg');
     await local.account();await local.sees('só neste navegador');await local.check('conta-local');
     const [download]=await Promise.all([local.page.waitForEvent('download'),local.click('acSave')]);
     const copy=path.join(dir,'copia.json');
@@ -123,7 +123,7 @@ async function main() {
     const rename=async(d,name)=>{await d.tab('perfil');await d.click('editProfile');await d.page.fill('#profileName',name);await d.click('saveProfile');};
     await rename(b,'Nome antigo');await b.page.waitForTimeout(600);
     await rename(a,'Nome novo');
-    await meal(a,'Offline A','img/prato.jpg');await meal(b,'Offline B');
+    await meal(a,'Offline A','assets/fit9.jpg');await meal(b,'Offline B');
     // Um aparelho exclui e o outro edita a mesma refeição
     const edit=async(d,from,work)=>{await d.tab('nutricao');await d.page.locator('.nu-meal',{hasText:from}).click();await work();};
     await edit(a,'Segunda do B',()=>a.click('nuDelete'));

@@ -1,6 +1,6 @@
 // Conta e sincronização. O aparelho funciona sozinho e troca só as diferenças quando há conexão.
 // A fila offline não é uma lista à parte: tudo que difere da última versão confirmada está pendente.
-function mountCloud({read,persist,idle,refresh,fresh,sample,photosOf,wipe}) {
+function mountCloud({read,persist,idle,refresh,fresh,photosOf,wipe}) {
   const KEY='neofit-sync', BATCH=100, R=Records;
   const online=/^https?:$/.test(location.protocol);
   const listeners=new Set();
@@ -237,14 +237,10 @@ function mountCloud({read,persist,idle,refresh,fresh,sample,photosOf,wipe}) {
     user=null;
     set(load()?'expired':'guest');
   }
-  const samplePlan=({agenda,sessions})=>{
-    const days=Object.keys(agenda);
-    return days.length===1 && R.stable(agenda[days[0]])===R.stable(sample) && !sessions.some(s=>s.day===days[0])?days[0]:null;
-  };
   function summary(state=read()) {
     const days=Object.values(state.nutri.days);
     const count={sessions:state.sessions.length,meals:days.reduce((n,d)=>n+d.meals.length,0),
-      plans:samplePlan(state)?0:Object.keys(state.agenda).length};
+      plans:Object.keys(state.agenda).length};
     const other=state.run || days.length || state.templates.length || state.customExercises.length || state.favorites.length ||
       state.profile.name || state.profile.bio || state.nutri.diets.length || state.nutri.periods.length;
     return {...count,any:!!(count.sessions || count.plans || other)};
@@ -276,11 +272,6 @@ function mountCloud({read,persist,idle,refresh,fresh,sample,photosOf,wipe}) {
       store();
       await Media.clear().catch(()=>{});
     } else {
-      const day=user.rev && samplePlan(read());
-      if(day) {
-        const {[day]:_,...agenda}=read().agenda;
-        persist({...read(),agenda});
-      }
       meta=blank(user);
       // Hora zero: se a conta já tiver o mesmo registro, vale o da conta.
       for(const key of current().items.keys())meta.at[key]=0;

@@ -22,6 +22,7 @@ async function main() {
     };
     const today='2026-12-27',future='2027-01-01';
     await click('tourEnd');
+    await click('savedPlans');await click('useSaved');await click('applyTemplate');await click('saveWorkout');
     const before=(await state()).agenda;
     await click('calendar');await check('calendario');await click('nextMonth');
     await click('calendarDay',0);await click('openDate');

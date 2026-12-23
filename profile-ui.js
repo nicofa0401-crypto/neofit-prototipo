@@ -161,7 +161,7 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
     <small>Desativar uma área preserva seus dados.</small></div>
     <div>${link('guide','ajuda','Ajuda e tour')+link('bell','avisos','Notificações')+privacyLink()}
       ${link('account','enviar','Conta e sincronização',esc(cloud.label()))}
-      ${cloud.state.linked?'':link('reset','voltar','Recomeçar o protótipo')}</div>`);
+      ${cloud.state.linked?'':link('reset','voltar','Apagar meus dados')}</div>`);
   SCREENS.privacy=()=>page(top('Privacidade')+`<div><h1>Quem pode ver seu perfil?</h1>
     <p>${social.state.me?'Vale para seu perfil na comunidade.':'Esta escolha vale quando você criar um perfil na comunidade.'} Cada publicação tem uma escolha de público própria. Treinos, refeições e cargas continuam privados.</p></div>
     <div>${[['Público','Qualquer pessoa no aplicativo','comunidade'],['Só amigos','Outras pessoas veem só nome, foto e @usuário','grupo'],
@@ -230,8 +230,8 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
       const key=el.dataset.k;
       refresh({parts:{...read().parts,[key]:!read().parts[key]}},el);
     },
-    reset:()=>openSheet(`<h2>Recomeçar o protótipo?</h2><p>Isso apaga seus treinos, fichas, perfil, refeições, fotos e conversas deste navegador. Não é possível desfazer.</p>
-      ${button('closeSheet','Manter meus dados','sec')+button('confirmReset','Apagar e recomeçar','pf-danger')}`,
+    reset:()=>openSheet(`<h2>Apagar seus dados?</h2><p>Isso apaga treinos, fichas, perfil, refeições e fotos deste navegador. Não é possível desfazer.</p>
+      ${button('closeSheet','Manter meus dados','sec')+button('confirmReset','Apagar tudo','pf-danger')}`,
       sheet=>sheet.querySelector('.sec').focus()),
     confirmReset:resetApp
   });

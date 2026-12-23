@@ -23,6 +23,10 @@ async function main() {
     await check('inicio');
     await action('intro');await action('back');
     await action('tourEnd');await check('treino');
+    // O primeiro dia começa vazio. A ficha vem de um modelo e as cargas começam em zero.
+    assert.deepEqual((await state()).agenda,{});
+    await action('savedPlans');await action('useSaved');await action('applyTemplate');await action('saveWorkout');
+    assert.ok(Object.values((await state()).agenda)[0].ex.every(e=>e.kg===0));
     await action('trail');await check('trilha');await action('today');
     for(const tab of ['nutricao','comunidade','perfil','treino']) await page.locator('[data-tab="'+tab+'"]').click();
     await action('start');await check('serie');

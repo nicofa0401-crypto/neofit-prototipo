@@ -47,7 +47,7 @@ async function main() {
     assert.match(await toast(),/Escreva/);
     await page.setInputFiles('#nuPhoto',{name:'nota.txt',mimeType:'image/png',buffer:Buffer.from('texto')});
     await page.waitForFunction(()=>/abrir a imagem/.test(document.getElementById('toast').textContent));
-    await page.setInputFiles('#nuPhoto',path.resolve('img/prato.jpg'));
+    await page.setInputFiles('#nuPhoto',path.resolve('assets/fit9.jpg'));
     await loaded('#nuPhotoBox img');
     await page.fill('#nuDesc','Iogurte com banana <b>e granola</b>');
     await click('nuValues');
@@ -76,7 +76,7 @@ async function main() {
     await page.locator('.sheet [data-act=closeSheet].btn').click();
     await click('nuDropPhoto');await click('nuCancel');await click('nuDiscard');
     assert.deepEqual((await stored()).map(p=>p.id),[photos[0].id]);
-    await click('nuEdit',1);await page.setInputFiles('#nuPhoto',path.resolve('img/corrida.jpg'));
+    await click('nuEdit',1);await page.setInputFiles('#nuPhoto',path.resolve('assets/fit5.jpg'));
     await loaded('#nuPhotoBox img');await page.waitForSelector('#nuPhotoBox img[src^="blob:"]');
     await page.waitForFunction(()=>!document.querySelector('#nuPhotoBox [data-photo]'));
     await click('nuSave');await page.waitForSelector('.nu-meal');
@@ -142,7 +142,7 @@ async function main() {
 
     // Falha de gravação mantém o rascunho e não deixa foto sobrando
     await click('nuNew');await page.fill('#nuDesc','Jantar em casa');
-    await page.setInputFiles('#nuPhoto',path.resolve('img/prato.jpg'));await page.waitForSelector('#nuPhotoBox img');
+    await page.setInputFiles('#nuPhoto',path.resolve('assets/fit9.jpg'));await page.waitForSelector('#nuPhotoBox img');
     const kept=await nutri();
     await page.evaluate(()=>{window.original=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('QuotaExceededError');};});
     await click('nuSave');

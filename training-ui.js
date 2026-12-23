@@ -29,14 +29,14 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
     const options = [['series','progresso','Registrar séries','Cargas e repetições'],
       ['nutri','nutricao','Nutrição','Refeições e água'],['comu','comunidade','Comunidade','Grupos e conversas']];
     return body(`<header class="nf-bar">${brand}<button data-act="intro">Ver tour</button></header>
-      ${photo(10,'welcome')}<h1>O que você quer acompanhar?</h1><p>O treino do dia já está incluído.</p>
+      ${photo(10,'welcome')}<h1>O que você quer acompanhar?</h1><p>Treinos e calendário já estão incluídos.</p>
       <div class="options">${options.map(([key,symbol,title,desc])=>`
         <button role="switch" aria-checked="${state.parts[key]}" data-act="part" data-k="${key}">
           ${icon(symbol)}<span><b>${title}</b><small>${desc}</small></span>
           <i class="tog ${state.parts[key]?'on':''}"></i>
         </button>`).join('')}</div>
       <p class="hint">Mude suas escolhas em Perfil e Configurações.</p>
-      ${button('tourEnd','Ver treino de hoje','bottom')}`,'stack');
+      ${button('tourEnd','Começar','bottom')}`,'stack');
   };
   SCREENS.intro = () => body(`${header('Como usar','')}
     ${photo(0,'intro')}<h1>Seu primeiro treino</h1>
@@ -92,13 +92,14 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
       ${today?(plan?button('start','Iniciar outro treino','linklike'):'')+edit:''}`;
     const previous=key<G.today();
     const exercises=plan?.ex || [];
-    return `${today && plan?photo(9):''}<strong>${dayName(date)} · ${status}</strong>
+    return `${today?photo(9):''}<strong>${dayName(date)} · ${status}</strong>
       <h1>${esc(plan?.t || partial?.title || 'Sem treino agendado')}</h1>
       ${plan?`<p>${exercises.length} exercício${exercises.length===1?'':'s'} · ${total(exercises)} séries</p>`:''}
       ${!today?exercises.map((e,i)=>`<div class="nf-entry"><span>${esc(e.n)}${read().moved[key]?.[i]?`<small>Reagendado para ${dayName(G.date(read().moved[key][i]))}</small>`:''}</span>${e.sets} × ${e.reps}</div>`).join(''):''}
       ${today && plan?button('start',icon('iniciar',19)+' Iniciar treino'):''}
+      ${today && !plan && !partial?'<p>Comece com um modelo pronto ou escolha seus exercícios.</p>'+button('savedPlans','Usar um treino pronto'):''}
       ${partial?details(partial):''}
-      ${previous?(remaining.length?button('makeUp','Repor exercícios'):''):edit+(!plan?row('savedPlans','salvar','Usar treino salvo'):'')}`;
+      ${previous?(remaining.length?button('makeUp','Repor exercícios'):''):edit+(!plan && !today?row('savedPlans','salvar','Usar treino salvo'):'')}`;
   }
   SCREENS.treino = () => {
     const days=dates();
@@ -228,7 +229,15 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
       if(state.run) return A.resume();
       const plan=state.agenda[G.today()];
       if(!plan || selectedDay()!==G.today()) return A.today();
-      const run=W.start(plan.ex,plan.t,state.parts.series,Date.now(),crypto.randomUUID());
+      // Sem carga na ficha, a primeira série parte da última carga registrada no mesmo exercício.
+      const previous=e=>{
+        for(const {log} of state.sessions) {
+          const done=log.findLast(s=>s.n===e.n && s.eq===e.eq && s.kg!=null);
+          if(done)return done.kg;
+        }
+        return 0;
+      };
+      const run=W.start(plan.ex.map(e=>e.kg?e:{...e,kg:previous(e)}),plan.t,state.parts.series,Date.now(),crypto.randomUUID());
       if(update(run)) go('ativo');
     },
     step:el=>{
