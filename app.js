@@ -65,18 +65,27 @@ const fresh=()=>({
 });
 let S;
 let unreadable = false;
+let stored = null;
+const prepare = state => Records.migrate(Nutrition.migrate(Agenda.migrate(Workout.restore({...fresh(),...state}, Date.now()))));
+function load() {
+  stored = localStorage.getItem(KEY);
+  S = prepare(JSON.parse(stored || '{}'));
+}
 try {
-  const stored = JSON.parse(localStorage.getItem(KEY) || '{}');
-  S = Nutrition.migrate(Agenda.migrate(Workout.restore({...fresh(),...stored}, Date.now())));
+  load();
 } catch {
   unreadable = true;
-  S = Agenda.migrate(fresh());
+  S = prepare({});
 }
+let cloud = null;
 function persist(next) {
   try {
     if (unreadable) throw new Error();
-    localStorage.setItem(KEY, JSON.stringify(next));
+    const text = JSON.stringify(next);
+    localStorage.setItem(KEY, text);
+    stored = text;
     S = next;
+    cloud?.changed();
     return true;
   } catch {
     toast(unreadable ? 'Não foi possível ler os registros. Dados anteriores preservados.' :
@@ -162,7 +171,7 @@ const A={
   tourEnd:()=>{S.tourDone=true;S.tourStep=0;tab('treino')},
   csub:(el)=>{route.p={sub:el.dataset.k};render('none')},
   like:(el)=>{S.likes[el.dataset.id]=!S.likes[el.dataset.id];save();const sc=document.querySelector('.body').scrollTop;render('none');document.querySelector('.body').scrollTop=sc},
-  comments:()=>openSheet(`<h2 style="margin-top:14px">Comentários</h2><div style="margin:14px 0">${[['Iara','Que constância! Bora pra 5'],['Lucas','Inspirou, amanhã eu vou']].map(([n,t])=>`<div class="row" style="margin-bottom:10px">${ini(n,32)}<div class="t13"><b>${n}</b> <span class="soft">${t}</span></div></div>`).join('')}</div><form class="field row" onsubmit="return false"><input placeholder="Escreva um comentário"><button class="t13 acc" style="font-weight:800" data-act="closeSheet">Enviar</button></form>`),
+  comments:()=>openSheet(`<h2 style="margin-top:14px">Comentários</h2><div style="margin:14px 0">${[['Iara','Que constância! Bora pra 5'],['Lucas','Inspirou, amanhã eu vou']].map(([n,t])=>`<div class="row" style="margin-bottom:10px">${ini(n,32)}<div class="t13"><b>${n}</b> <span class="soft">${t}</span></div></div>`).join('')}</div><form class="field row" data-demo><input placeholder="Escreva um comentário"><button class="t13 acc" style="font-weight:800" data-act="closeSheet">Enviar</button></form>`),
   share:()=>toast('Link copiado'),
   story:(el)=>openSheet(`<div class="row" style="margin-top:14px">${ini(el.dataset.n,44)}<div><b class="t15">${el.dataset.n}</b><div class="t12 muted">há 3 h</div></div></div><div class="media" style="border-radius:16px;overflow:hidden;margin-top:14px">${img(el.dataset.n==='Luna'?'corrida.jpg':el.dataset.n==='Iara'?'crossfit.jpg':'selfie.jpg','style="width:100%;display:block"')}</div><div class="acts" style="margin-top:10px"><button data-act="closeSheet"><span>💪</span> Reagir</button></div>`),
   newPost:(el)=>{ const pre=el?.dataset?.pre; openSheet(`<h2 style="margin-top:14px">Nova publicação</h2><p class="t12 muted" style="margin:2px 0 14px">Simulação local. Anexos ficam disponíveis até recarregar.</p>${pre?`<div class="ach" style="margin-top:0">${img('trofeu.png','style="width:52px"')}<div><b class="t15">Treino concluído</b><div style="color:#E4DCFF">${esc(todayTitle())}</div></div></div>`:''}<label class="dashed" style="height:90px;flex-direction:column;cursor:pointer" id="npb">${img('camera3d_v.png','style="width:32px"')}<span>Adicionar foto ou vídeo</span><input type="file" accept="image/*,video/*" hidden id="npf"></label><div class="field" style="margin-top:12px"><textarea id="npt" rows="3" placeholder="Escreva algo (opcional)" style="resize:none"></textarea></div><div class="label">Onde publicar</div><div class="chips" id="npw">${['Meu perfil',...S.joined].map((n,i)=>`<button class="chip ${i===0?'on':''}" data-act="npw" data-n="${n}">${n}</button>`).join('')}</div><button class="btn" style="margin-top:16px" data-act="publish" data-pre="${pre||''}">Publicar</button>`,
@@ -188,7 +197,8 @@ const A={
   join:(el)=>{ const n=el.dataset.n; if(!S.joined.includes(n)) S.joined.push(n); save(); closeSheet(true); render('none'); toast(`Você entrou em ${n}`); },
   leave:(el)=>{ S.joined=S.joined.filter(x=>x!==el.dataset.n); save(); closeSheet(); render('none'); toast('Você saiu da comunidade'); },
 };
-document.getElementById('phone').addEventListener('click',e=>{ const t=e.target.closest('[data-tab]'); if(t){tab(t.dataset.tab);return} const b=e.target.closest('[data-act]'); if(!b) return; const f=A[b.dataset.act]; if(f){ if(b.tagName==='LABEL') return; f(b,e); } });
+document.getElementById('phone').addEventListener('submit',e=>e.preventDefault());
+document.getElementById('phone').addEventListener('click',e=>{ adopt(); const t=e.target.closest('[data-tab]'); if(t){tab(t.dataset.tab);return} const b=e.target.closest('[data-act]'); if(!b) return; const f=A[b.dataset.act]; if(f){ if(b.tagName==='LABEL') return; f(b,e); } });
 const clean=x=>{ if(x&&typeof x.ph==='string'&&x.ph.startsWith('blob:')) x.ph=''; };
 S.posts.forEach(clean);
 async function resetApp() {
@@ -202,9 +212,41 @@ async function resetApp() {
   }
   location.reload();
 }
+// Outra aba pode ter gravado depois desta. Ler de novo evita desfazer o que ela salvou.
+function adopt() {
+  const text=localStorage.getItem(KEY);
+  if(unreadable || text===stored)return false;
+  if(text===null) {location.reload();return false;}
+  try {load();} catch {unreadable=true;return false;}
+  return true;
+}
+// Receber dados no meio de um formulário trocaria a tela em uso. Só as telas de consulta aceitam.
+const CALM=new Set(['treino','nutricao','perfil','comunidade','conta','archive','awards','notices','guide']);
+const idle=()=>!sheetOpen && !unreadable && CALM.has(route.s) && !view.contains(document.activeElement?.closest?.('input,textarea,select'));
+function refresh() {
+  if(!idle())return;
+  const top=document.querySelector('.body')?.scrollTop;
+  render('none');
+  document.querySelector('.body').scrollTop=top;
+}
+const catchUp=()=>{if(adopt())refresh();};
+addEventListener('storage',e=>{if(e.key===KEY || e.key===null)catchUp();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)catchUp();});
+addEventListener('pageshow',e=>{if(e.persisted)catchUp();});
+cloud=mountCloud({read:()=>S,persist,idle,refresh,fresh:()=>prepare({}),sample:Agenda.clone(SAVED[0]),
+  photosOf:state=>Nutrition.photos(state.nutri),wipe:resetApp});
 mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, openSheet, closeSheet,
-  toast, read:()=>S, persist, library:LIB, templates, resetApp, render});
+  toast, read:()=>S, persist, library:LIB, templates, resetApp, render, cloud});
+// Links de e-mail trazem o código depois do #, que o navegador não envia ao servidor.
+const mailed=/^#(senha|confirmar)=([\w-]+)$/.exec(location.hash);
+if(mailed)history.replaceState(null,'',location.pathname+location.search);
+if(mailed?.[1]==='senha')route={s:'novaSenha',p:{token:mailed[2]}};
+// Sem os registros, o controle antigo faria a falta deles parecer uma exclusão.
+if(stored===null)cloud.unlink();
 render('fade');
+cloud.start();
+if(mailed?.[1]==='confirmar')A.confirmEmail(mailed[2]);
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 // Com registros ilegíveis não dá para saber quais fotos estão em uso. Preservar todas.
 if(!unreadable)Media.sweep(Nutrition.photos(S.nutri)).catch(()=>{});
 }

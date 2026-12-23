@@ -52,11 +52,17 @@ const Media = (() => {
     // Pede ao navegador para não descartar os dados quando faltar espaço. A recusa não impede o uso.
     navigator.storage?.persist?.().catch(()=>{});
   }
+  const get=async id=>(await run('readonly',store=>store.get(id)))?.blob ?? null;
   async function url(id) {
     if(!urls.has(id)) {
-      const record=await run('readonly',store=>store.get(id));
-      if(!record)return null;
-      if(!urls.has(id))urls.set(id,URL.createObjectURL(record.blob));
+      let blob=await get(id);
+      if(!blob) {
+        // Uma foto feita em outro aparelho vem da conta na primeira vez que aparece.
+        blob=await api.remote?.(id);
+        if(!blob)return null;
+        await save(id,blob).catch(()=>{});
+      }
+      if(!urls.has(id))urls.set(id,URL.createObjectURL(blob));
     }
     return urls.get(id);
   }
@@ -83,5 +89,6 @@ const Media = (() => {
       cursor.continue();
     };
   });
-  return {prepare,save,url,remove,clear,sweep};
+  const api={prepare,save,get,url,remove,clear,sweep,remote:null};
+  return api;
 })();

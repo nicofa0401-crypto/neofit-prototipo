@@ -1,7 +1,7 @@
 # NeoFit · Protótipo
 
 Protótipo navegável do NeoFit, um app de treino, nutrição e comunidade fitness.
-Feito em HTML, CSS e JavaScript puros, sem dependências e sem etapa de build.
+Feito em HTML, CSS e JavaScript puros, sem etapa de build. As contas usam um servidor Node.js com banco SQLite, na pasta server.
 
 ## Como rodar
 
@@ -12,7 +12,29 @@ python3 -m http.server 8000
 # depois abra http://localhost:8000
 ```
 
-Para publicar, ative o GitHub Pages na branch `main` (pasta raiz).
+Assim o app funciona só no navegador, sem contas. O GitHub Pages também serve para esse modo.
+
+## Como rodar com contas
+
+Use Node.js 24 ou superior:
+
+```sh
+node server/index.js
+# depois abra http://localhost:8787
+```
+
+O servidor entrega o aplicativo e a API no mesmo endereço. O banco, as fotos, os backups e os e-mails de teste ficam em server/data, que não entra no Git. Sem SMTP configurado, os links de confirmação e de nova senha são gravados em server/data/outbox.
+
+| Variável | Uso | Padrão |
+| --- | --- | --- |
+| PORT, HOST | Porta e interface de rede | 8787, 127.0.0.1 |
+| PUBLIC_URL | Endereço usado nos e-mails e na conferência de origem. Com https, o cookie passa a ser seguro | http://localhost:PORT |
+| NEOFIT_DATA | Pasta dos dados | server/data |
+| NEOFIT_BACKUPS | Pasta dos backups. Em produção, use outro disco | NEOFIT_DATA/backups |
+| SMTP_URL, MAIL_FROM | Envio real de e-mails. Exige `npm install` na pasta server | desligado |
+| TRUST_PROXY | Use 1 quando houver um proxy próprio na frente | desligado |
+
+O servidor cria um backup por dia e mantém os sete últimos. Para fazer à mão, use `node server/backup.js criar` ou `listar`. Para restaurar, pare o servidor e use `node server/backup.js restaurar <nome>`. Os dados que estavam em uso ficam em uma pasta ao lado e precisam ser apagados depois da conferência. Contas excluídas não voltam.
 
 ## Versão de desenvolvimento
 
@@ -35,8 +57,12 @@ Consulte [PLANO.md](PLANO.md) para ver a ordem das entregas, as páginas de refe
 - Em Hidratação, adicione bebidas por volume e quantidade. Todas somam no total do dia. Corrija ou exclua um item em Ver bebidas do dia.
 - Em Fase da dieta, escolha bulking, cutting, manutenção ou outra fase, ou crie dietas próprias. Cada opção guarda as suas metas de calorias, macros e água. Uma mudança vale a partir do dia em que foi feita e os dias anteriores mantêm as metas que tinham. O app não calcula nem recomenda metas.
 - Na atualização desta versão, as refeições de exemplo saem do diário. O que você anotou na semana fixa do protótipo passa para as datas de 14 a 20 de dezembro de 2026. Fotos daquela versão não eram gravadas e não podem ser recuperadas.
-- A comunidade ainda usa dados de demonstração. As publicações criadas aqui ficam no navegador. Anexos da comunidade duram até recarregar a página. Não há contas, sincronização nem publicações em servidor.
-- Os registros ficam no armazenamento local do navegador, por origem. Para manter o histórico, use o mesmo endereço e perfil. Evite duas abas simultâneas. Limpar os dados ou reiniciar o protótipo apaga os registros.
+- A comunidade ainda usa dados de demonstração. As publicações criadas aqui ficam no navegador. Anexos da comunidade duram até recarregar a página. As publicações ainda não vão para o servidor.
+- Em Perfil → Conta e sincronização, crie uma conta ou entre. Se o navegador já tiver registros, o app pergunta antes de juntar à conta. Treinos, fichas, agenda, nutrição, fotos, perfil e ajustes são sincronizados. O treino em andamento fica no aparelho até ser concluído. A comunidade de demonstração não é enviada.
+- Sem conexão, o app abre pelo endereço do servidor depois da primeira visita e guarda as mudanças para enviar depois. Se dois aparelhos mudarem o mesmo registro, vale a edição mais recente. Uma edição prevalece sobre uma exclusão. Os horários vêm do relógio de cada aparelho.
+- Em Cópia em arquivo, salve registros e fotos em um arquivo e restaure em outro navegador. Use essa opção para levar ao servidor o que foi registrado ao abrir index.html diretamente.
+- Sair da conta remove os registros do navegador e mantém os da conta. Excluir a conta pede a senha e apaga registros e fotos do servidor. Os backups vencem depois de sete cópias diárias.
+- Os registros ficam no armazenamento local do navegador, por origem. Para manter o histórico, use o mesmo endereço e perfil. Sem conta, limpar os dados ou reiniciar o protótipo apaga os registros.
 
 ## Estrutura e testes
 
@@ -46,19 +72,22 @@ A aplicação não exige instalação. O navegador busca Manrope e Inter no Goog
 - workout.js implementa as regras de sessão. training-ui.js apresenta o fluxo e dispara ações.
 - agenda.js reúne as regras de datas, fichas e reposições. agenda-ui.js apresenta calendário, editor e biblioteca.
 - nutrition.js reúne as regras do diário, das metas e das fases. media.js prepara e guarda as fotos. nutrition-ui.js e nutrition.css apresentam o diário.
+- records.js divide o estado em registros e valida cada um, no navegador e no servidor. cloud.js cuida da conta e da sincronização. account-ui.js e account.css apresentam as telas de conta e as cópias. sw.js guarda os arquivos do app para uso sem conexão. Um arquivo novo precisa entrar na lista dele.
+- server/app.js reúne as rotas. auth.js cuida de senhas e sessões, sync.js das revisões, photos.js das fotos, db.js do banco, mail.js dos e-mails e backup.js das cópias.
 - progress.js calcula indicadores e séries do gráfico. profile-ui.js apresenta o perfil, as conquistas, o progresso e os ajustes.
 - recap.js consolida os meses e filtra os campos exportados. recap-ui.js e recap.css controlam o arquivo e a reprodução. recap-canvas.js desenha as cenas e o pôster. assets/recap-art.js incorpora as artes WebP para permitir salvar o PNG ao abrir index.html diretamente.
 - styles.css, training.css, agenda.css e profile.css definem os estilos. assets contém as fotos e os símbolos do redesenho. img guarda os recursos anteriores.
 
-Rode os testes de domínio com Node.js 22 ou superior. Para a jornada em navegador, disponibilize o pacote Playwright e o Microsoft Edge ou indique outro canal Chromium pela variável BROWSER_CHANNEL. O teste abre um perfil temporário, sem alterar os registros do usuário.
+Rode os testes de domínio e do servidor com Node.js 24 ou superior. Para a jornada em navegador, disponibilize o pacote Playwright e o Microsoft Edge ou indique outro canal Chromium pela variável BROWSER_CHANNEL. O teste abre um perfil temporário, sem alterar os registros do usuário.
 
 ```sh
-node --test tests/workout.test.js tests/agenda.test.js tests/progress.test.js tests/recap.test.js tests/nutrition.test.js
+node --test
 node tests/browser.cjs
 node tests/agenda-browser.cjs
 node tests/profile-browser.cjs
 node tests/recap-browser.cjs
 node tests/nutrition-browser.cjs
+node tests/account-browser.cjs
 ```
 
 ## Créditos

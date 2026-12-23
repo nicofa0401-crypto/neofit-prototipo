@@ -23,6 +23,8 @@ Referência visual e funcional — NeoFit-Fluxos-v3.pdf, 106 páginas. A numera�
 | 7. Comunidade | 40–54, 68–70, 73–74, 85–87 | Feed, stories, comentários, busca, grupos, chat, mapa e lista, audiência, revisão e publicação explícita. Usar backend da etapa 6. Validar entrada e saída de grupo, bloqueio, denúncia, moderação, remoção e restrições por público com contas distintas. Impedir exposição do diário, localização e registros privados. |
 | 8. Piloto e lançamento | Todos os fluxos | Remover dados fictícios do modo real. Testar dispositivos, falhas de rede e acessibilidade. Validar política de privacidade, recuperação de conta e cópias de segurança. Homologar em ambiente de teste, liberar por grupos e manter versão anterior restaurável. |
 
+A etapa 6 usa um servidor Node.js com SQLite em um único processo. A escolha evita contratar serviços antes do piloto e atende a poucas centenas de pessoas. Trocar por PostgreSQL e armazenamento de objetos só se justifica com mais de um servidor.
+
 O primeiro marco para uso individual reúne as etapas 1 a 4. Nutrição pode avançar após a agenda. Contas e serviços são pré-requisitos para publicar ou conversar de verdade. Cada etapa admite vários commits pequenos. Os critérios acima representam metas, não funcionalidades já entregues.
 
 ## Contratos de dados

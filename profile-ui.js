@@ -1,6 +1,6 @@
 // Perfil local. Os resultados são calculados novamente a cada consulta ao histórico.
 function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go,back,openSheet,
-  esc,fmt,icon,button,body,dayName}) {
+  esc,fmt,icon,button,body,dayName,cloud}) {
   const G=Agenda;
   const summary=()=>Progress.summary(read().sessions);
   const date=key=>G.date(key).toLocaleDateString('pt-BR');
@@ -37,7 +37,8 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
       </button>
       <section><div class="pf-between"><h2>Conquistas</h2><button data-act="awards">Ver todas</button></div>
         ${meter(data)}</section>
-      <div>${link('psub','salvar','Treinos salvos','','data-k="salvos"')}
+      <div>${link('account','enviar','Conta e sincronização',esc(cloud.label()))}
+        ${link('psub','salvar','Treinos salvos','','data-k="salvos"')}
         ${link('progress','progresso','Meu progresso')}
         ${link('history','calendario','Histórico de treinos')}
         ${read().parts.comu?link('myPosts','fotos','Minhas publicações'):''}
@@ -48,7 +49,7 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
     return page(top('Editar perfil')+`<label class="ag-field">Nome
         <input id="profileName" autocomplete="given-name" placeholder="Como quer ser chamado?" maxlength="40" value="${esc(name)}"></label>
       <label class="ag-field">Descrição<textarea id="profileBio" rows="4" placeholder="Seu objetivo ou sua rotina" maxlength="160">${esc(bio)}</textarea></label>
-      <p>Esses dados ficam neste navegador.</p>${button('saveProfile','Salvar perfil','bottom')}`);
+      <p>${cloud.state.linked?'Esses dados ficam neste navegador e na sua conta.':'Esses dados ficam neste navegador.'}</p>${button('saveProfile','Salvar perfil','bottom')}`);
   };
   SCREENS.awards=()=>{
     const data=summary();
@@ -123,10 +124,9 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
     };
   };
 
-  // Fichas pessoais entram no início da lista. A posição a partir do fim permanece estável.
   function favoriteKey(i) {
-    const n=read().templates.length;
-    return i<n?'own-'+(n-i):'model-'+templates()[i].t;
+    const plan=templates()[i];
+    return plan.id?'own-'+plan.id:'model-'+plan.t;
   }
   let onlyFavorites=false;
   SCREENS.bookmarks=()=>{
@@ -166,7 +166,8 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
       <i class="tog ${read().parts[key]?'on':''}"></i></button>`).join('')}
     <small>Desativar uma área preserva seus dados.</small></div>
     <div>${link('guide','ajuda','Ajuda e tour')+link('bell','avisos','Notificações')+privacyLink()}
-      ${link('reset','voltar','Recomeçar o protótipo')}</div>`);
+      ${link('account','enviar','Conta e sincronização',esc(cloud.label()))}
+      ${cloud.state.linked?'':link('reset','voltar','Recomeçar o protótipo')}</div>`);
   SCREENS.privacy=()=>page(top('Privacidade')+`<div><h1>Quem pode ver seu perfil?</h1>
     <p>Esta preferência fica salva no dispositivo. O perfil ainda não é compartilhado pela internet.</p></div>
     <div>${[['Público','Qualquer pessoa no aplicativo','comunidade'],['Só amigos','Pessoas da sua lista de amigos','grupo'],
@@ -179,7 +180,8 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
        ['O que conta para a sequência?','Uma ou mais sessões concluídas na semana. Treinos parciais ficam no histórico e não contam para a sequência.'],
        ['Como corrigir uma série?','Abra Histórico de treinos, escolha a sessão e toque em Revisar séries. O gráfico é atualizado ao voltar.'],
        ['Como funcionam as metas da dieta?','Em Nutrição, abra Fase da dieta. Escolha uma fase ou crie uma dieta e defina as metas. Elas valem a partir do dia da mudança.'],
-       ['Onde ficam meus dados?','Neste navegador, neste endereço, inclusive as fotos das refeições. Limpar os dados do site apaga os registros. Ainda não há sincronização.']]
+       ['Como uso em outro aparelho?','Em Perfil, abra Conta e sincronização e entre com o mesmo e-mail. Sem conexão, você continua registrando e o envio acontece depois.'],
+       ['Onde ficam meus dados?','Neste navegador, neste endereço, inclusive as fotos das refeições. Se você entrar em uma conta, uma cópia fica no servidor e aparece nos seus outros aparelhos. Sem conta, limpar os dados do site apaga os registros.']]
       .map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`);
   SCREENS.notices=()=>{
     const state=read(),today=G.today();
