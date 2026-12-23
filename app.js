@@ -96,17 +96,33 @@ function renderTabs(){
   const items=[['treino','Treino'],S.parts.nutri&&['nutricao','Nutrição'],S.parts.comu&&['comunidade','Comunidade'],['perfil','Perfil']].filter(Boolean);
   tabbar.innerHTML=items.map(([k,l])=>`<button class="tab ${root===k?'on':''}" data-tab="${k}" ${root===k?'aria-current="page"':''}><img src="assets/icons/${k}.svg" width="24" height="24" alt="">${l}${k==='comunidade' && social?.unread()?'<i class="tab-dot"><span class="nu-file">, com novidades</span></i>':''}</button>`).join('');
 }
+let moved=false;
 function render(anim='fade'){
   if (anim!=='none' || view.querySelector('.agenda') || route.s==='montar')
     document.getElementById('toast').classList.remove('show');
+  const active=view.contains(document.activeElement)?document.activeElement:null, at=anim==='none' && active?.dataset.act?
+    ['act','k','id','i','key'].filter(n=>active.dataset[n]!=null).map(n=>`[data-${n}="${CSS.escape(active.dataset[n])}"]`).join(''):null;
   const fn=SCREENS[route.s]; view.innerHTML=`<section class="screen ${anim==='slide'?'slide':''}">${fn(route.p)}</section>`;
+  // Uma tela nova anuncia o próprio título. Na mesma tela, o foco volta ao botão usado.
+  const title=view.querySelector('.nf-bar h1,.nf-bar h2,h1,h2');
+  document.title=(title?.textContent.trim() || '')+(title?' · ':'')+'NeoFit';
+  if(at)view.querySelector(at)?.focus({preventScroll:true});
+  else if(anim!=='none' && moved && title) {title.tabIndex=-1;title.focus({preventScroll:true});}
+  moved=true;
   renderTabs(); (AFTER[route.s]||(()=>{}))(route.p); save();
 }
 
 /* ============ sheets ============ */
 let sheetOpen=null;
-function openSheet(html,onMount){ closeSheet(true); layer.innerHTML=`<div class="scrim" data-act="closeSheet"></div><div class="sheet" role="dialog"><div class="handle"></div><button class="close" data-act="closeSheet" aria-label="Fechar">${I.x()}</button>${html}</div>`; sheetOpen=true; onMount&&onMount(layer.querySelector('.sheet')); }
-function closeSheet(now){ if(!sheetOpen) return; sheetOpen=null; if(now){layer.innerHTML='';return} const s=layer.querySelector('.sheet'),c=layer.querySelector('.scrim'); s&&s.classList.add('out'); c&&c.classList.add('out'); setTimeout(()=>{ if(!sheetOpen) layer.innerHTML=''; },220); }
+let opener=null;
+// Com um painel aberto, o teclado e o leitor de tela não alcançam o que está atrás.
+const cover=on=>{view.inert=tabbar.inert=on;};
+function openSheet(html,onMount){ const from=document.activeElement; closeSheet(true); layer.innerHTML=`<div class="scrim" data-act="closeSheet"></div><div class="sheet" role="dialog" aria-modal="true" tabindex="-1"><div class="handle"></div><button class="close" data-act="closeSheet" aria-label="Fechar">${I.x()}</button>${html}</div>`; sheetOpen=true; opener=layer.contains(from)?opener:from; cover(true);
+  const sheet=layer.querySelector('.sheet'), title=sheet.querySelector('h1,h2');
+  if(title)sheet.setAttribute('aria-label',title.textContent);
+  onMount&&onMount(sheet);
+  if(!sheet.contains(document.activeElement))sheet.focus({preventScroll:true}); }
+function closeSheet(now){ if(!sheetOpen) return; sheetOpen=null; cover(false); if(opener?.isConnected && opener!==document.body)opener.focus({preventScroll:true}); if(now){layer.innerHTML='';return} const s=layer.querySelector('.sheet'),c=layer.querySelector('.scrim'); s&&s.classList.add('out'); c&&c.classList.add('out'); setTimeout(()=>{ if(!sheetOpen) layer.innerHTML=''; },220); }
 
 /* ============ telas ============ */
 const header=(title,sub,right='',backBtn=true)=>`<div class="top">${backBtn?`<button class="ibtn" data-act="back" aria-label="Voltar">${I.back()}</button>`:''}<div class="grow"><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div>${right}</div>`;
@@ -114,10 +130,19 @@ const header=(title,sub,right='',backBtn=true)=>`<div class="top">${backBtn?`<bu
 const SCREENS={};const AFTER={};
 
 /* ============ ações ============ */
+let installer=null;
+addEventListener('beforeinstallprompt',event=>{event.preventDefault();installer=event;});
 const A={
   back, closeSheet:()=>closeSheet(),
+  canInstall:()=>/^https?:$/.test(location.protocol) && !matchMedia('(display-mode:standalone)').matches && !navigator.standalone,
+  install:async()=>{
+    if(installer) {const event=installer;installer=null;await event.prompt();return;}
+    openSheet(`<h2>Instalar no aparelho</h2><p>No iPhone, abra no Safari, toque em Compartilhar e em Adicionar à Tela de Início.</p>
+      <p>No Android, abra o menu do navegador e toque em Instalar aplicativo ou Adicionar à tela inicial.</p>`);
+  },
   tourEnd:()=>{S.tourDone=true;S.tourStep=0;tab('treino')},
 };
+document.addEventListener('keydown',e=>{if(e.key==='Escape' && sheetOpen)closeSheet();});
 document.getElementById('phone').addEventListener('submit',e=>e.preventDefault());
 document.getElementById('phone').addEventListener('click',e=>{ adopt(); const t=e.target.closest('[data-tab]'); if(t){tab(t.dataset.tab);return} const b=e.target.closest('[data-act]'); if(!b) return; const f=A[b.dataset.act]; if(f){ if(b.tagName==='LABEL') return; f(b,e); } });
 async function resetApp() {
@@ -166,6 +191,11 @@ if(stored===null)cloud.unlink();
 render('fade');
 cloud.start();
 if(mailed?.[1]==='confirmar')A.confirmEmail(mailed[2]);
+// As fontes entram depois da primeira tela. Sem conexão, valem as do aparelho.
+const fonts=document.createElement('link');
+fonts.rel='stylesheet';
+fonts.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap';
+document.head.append(fonts);
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 // Com registros ilegíveis não dá para saber quais fotos estão em uso. Preservar todas.
 if(!unreadable)Media.sweep(Nutrition.photos(S.nutri)).catch(()=>{});

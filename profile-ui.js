@@ -32,7 +32,7 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
         <span>${fmt(data.days)}<small>${noun(data.days,'Dia ativo','Dias ativos')}</small></span>
       </div>
       <button class="rc-link" data-act="archive">
-        <span class="rc-photo"><img alt="" src="${RecapArt[0]}"></span>
+        <span class="rc-photo"><img alt="" src="assets/recap.jpg"></span>
         <span><strong>${Recap.title(Recap.latest())}</strong>Sua retrospectiva</span>${icon('avancar',18)}
       </button>
       <section><div class="pf-between"><h2>Conquistas</h2><button data-act="awards">Ver todas</button></div>
@@ -161,6 +161,7 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
     <small>Desativar uma área preserva seus dados.</small></div>
     <div>${link('guide','ajuda','Ajuda e tour')+link('bell','avisos','Notificações')+privacyLink()}
       ${link('account','enviar','Conta e sincronização',esc(cloud.label()))}
+      ${A.canInstall()?link('install','iniciar','Instalar no aparelho','Abre em tela cheia, com ícone próprio'):''}
       ${cloud.state.linked?'':link('reset','voltar','Apagar meus dados')}</div>`);
   SCREENS.privacy=()=>page(top('Privacidade')+`<div><h1>Quem pode ver seu perfil?</h1>
     <p>${social.state.me?'Vale para seu perfil na comunidade.':'Esta escolha vale quando você criar um perfil na comunidade.'} Cada publicação tem uma escolha de público própria. Treinos, refeições e cargas continuam privados.</p></div>

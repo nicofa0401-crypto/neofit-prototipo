@@ -8,10 +8,10 @@ html,body { background:#19191f }
 body { color:var(--text); font:15px/1.45 Inter,system-ui,sans-serif }
 button,h1,h2,b { font-family:Manrope,system-ui,sans-serif }
 button { font-weight:700 }
-.tabbar { background:#101015; border-radius:0; padding-top:13px; height:78px }
+.tabbar { background:#101015; border-radius:0; padding-top:13px; height:calc(78px + env(safe-area-inset-bottom)) }
 .tab { color:var(--muted); font-size:12px }
 .tab:not(.on) img { filter:grayscale(1); opacity:.85 }
-.tab.on::before,.homebar { display:none }
+.tab.on::before { display:none }
 .sheet,.toast { background:var(--card) }
 .toast { width:max-content; max-width:86% }
 .ibtn { background:none }
@@ -20,7 +20,7 @@ button { font-weight:700 }
   padding:24px 20px max(28px,env(safe-area-inset-bottom));
   overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
 }
-.nf.with-tabs { padding-bottom:100px }
+.nf.with-tabs { padding-bottom:calc(100px + env(safe-area-inset-bottom)) }
 .stack { display:flex; flex-direction:column; gap:18px }
 .stack>* { flex:none }
 .nf h1 { font-size:clamp(26px,7.5vw,32px); line-height:1.18; letter-spacing:-.75px }

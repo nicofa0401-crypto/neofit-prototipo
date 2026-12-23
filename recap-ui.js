@@ -2,7 +2,17 @@ function mountRecap({SCREENS,AFTER,A,read,render,go,back,body,icon,button,esc,fm
   const R=Recap,G=Agenda;
   const page=html=>body(html,'stack rc');
   const top=title=>`<header class="nf-bar"><button aria-label="Voltar" data-act="back">${icon('voltar')}</button><h2>${title}</h2></header>`;
-  const hero=`<div class="rc-photo"><img alt="" src="${RecapArt[0]}"></div>`;
+  const hero=`<div class="rc-photo"><img alt="" src="assets/recap.jpg"></div>`;
+  // As artes pesam mais que o resto do aplicativo. Só são carregadas quando uma retrospectiva abre.
+  const script=src=>new Promise((resolve,reject)=>{
+    const element=document.createElement('script');
+    element.onload=resolve;
+    element.onerror=()=>{element.remove();reject(Error('Arquivo indisponível.'));};
+    element.src=src;
+    document.head.append(element);
+  });
+  let kit;
+  const prepare=()=>(kit??=script('assets/recap-art.js').then(()=>script('recap-canvas.js')).catch(error=>{kit=null;throw error;})).then(()=>RecapCanvas.ready());
   const names=['Abertura','Treinos','Seu ritmo','Recordes','Mais frequente','Resumo'];
   const detailNames=['','','Calendário','Marcas pessoais','Exercícios','Comparação'];
   const labels=['','','Ver calendário','Ver marcas','Ver ranking','Comparar meses'];
@@ -87,7 +97,7 @@ function mountRecap({SCREENS,AFTER,A,read,render,go,back,body,icon,button,esc,fm
       if(play){play.innerHTML=icon('iniciar',20);play.setAttribute('aria-label','Reproduzir');}
       paint();
     }
-    try{await RecapCanvas.ready();}catch{return toast('Não foi possível carregar as imagens.');}
+    try{await prepare();}catch{return toast('Não foi possível carregar as imagens.');}
     if(!canvas.isConnected)return;
     const play=root.querySelector('.rc-play');
     if(play)play.onclick=()=>{
@@ -151,7 +161,7 @@ function mountRecap({SCREENS,AFTER,A,read,render,go,back,body,icon,button,esc,fm
   AFTER.recapPreview=async()=>{
     const canvas=document.getElementById('poster');
     try{
-      await RecapCanvas.ready();
+      await prepare();
       if(!canvas.isConnected)return;
       RecapCanvas.draw(canvas,6,R.poster(current(),weights));
       document.querySelector('[data-act=savePoster]').disabled=false;

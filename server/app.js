@@ -10,14 +10,15 @@ const {createLive}=require('./live.js');
 const {createSharedPhotos}=require('./shared-photos.js');
 const {createSocial}=require('./social.js');
 const auth=require('./auth.js');
+const {createAssets}=require('./assets.js');
 const {recordDeletion}=require('./backup.js');
 const {randomUUID}=require('node:crypto');
 
 const ROOT=path.join(__dirname,'..');
 const TYPES={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',
-  svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg'};
+  svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',webmanifest:'application/manifest+json; charset=utf-8'};
 // Só estes caminhos são públicos. O código do servidor, os testes e os dados ficam de fora.
-const PUBLIC=/^\/(?:[\w-]+\.(?:js|css|html)|assets\/(?:[\w-]+\/)*[\w-]+\.(?:js|svg|png|jpg))$/;
+const PUBLIC=/^\/(?:[\w-]+\.(?:js|css|html|webmanifest)|assets\/(?:[\w-]+\/)*[\w-]+\.(?:js|svg|png|jpg))$/;
 const HEADERS={
   'Content-Security-Policy':["default-src 'self'","style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     'font-src https://fonts.gstatic.com',"img-src 'self' blob: data:","object-src 'none'","base-uri 'none'",
@@ -37,6 +38,7 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
   const db=openDatabase(dir);
   const photos=createPhotos(db,dir);
   const limits=auth.limiter();
+  const assets=createAssets();
   const origin=new URL(publicUrl).origin;
   const secure=origin.startsWith('https:');
   const cookieName=secure?'__Host-neofit':'neofit';
@@ -283,10 +285,15 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
 
   async function asset(url,req,res) {
     const name=url.pathname==='/'?'/index.html':url.pathname;
-    const data=PUBLIC.test(name) && await fs.readFile(path.join(ROOT,name)).catch(()=>null);
-    if(!data)refuse(404,'Página não encontrada.');
+    const file=PUBLIC.test(name) && await assets(path.join(ROOT,name));
+    if(!file)refuse(404,'Página não encontrada.');
     if(!['GET','HEAD'].includes(req.method))refuse(405,'Pedido inválido.');
-    res.writeHead(200,{'Content-Type':TYPES[name.split('.').at(-1)],'Content-Length':data.length,'Cache-Control':'no-cache'});
+    const headers={'Cache-Control':'no-cache',ETag:file.tag,Vary:'Accept-Encoding'};
+    if(req.headers['if-none-match']===file.tag) {res.writeHead(304,headers);return void res.end();}
+    const accepted=req.headers['accept-encoding'] || '';
+    const encoding=file.br && /\bbr\b/.test(accepted)?'br':file.gzip && /\bgzip\b/.test(accepted)?'gzip':null;
+    const data=file[encoding || 'data'];
+    res.writeHead(200,{...headers,'Content-Type':TYPES[name.split('.').at(-1)],'Content-Length':data.length,...(encoding?{'Content-Encoding':encoding}:{})});
     res.end(req.method==='HEAD'?undefined:data);
   }
   async function handle(req,res) {

@@ -27,6 +27,7 @@
 .pf-meter progress::-webkit-progress-value { background:var(--lime); border-radius:5px }
 .pf-meter progress::-moz-progress-bar { background:var(--lime); border-radius:5px }
 .pf .nf-entry { min-height:60px; font-weight:600; line-height:1.4; padding:10px 0 }
+[tabindex="-1"]:focus { outline:none }
 .pf .nf-entry:first-child { border-top:0 }
 .pf .nf-entry small { line-height:1.35; font-size:13px }
 .pf .nf-entry .pf-plan { text-align:left; height:auto; min-height:44px; overflow-wrap:anywhere }
