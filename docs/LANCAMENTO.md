@@ -58,6 +58,9 @@ Use pelo menos um iPhone com Safari e dois Androids com Chrome, um deles simples
 - [ ] Conferir topo e barra inferior em aparelho com recorte
 - [ ] Montar um treino, arrastar exercícios e registrar séries com o teclado aberto
 - [ ] Bloquear a tela durante o descanso, voltar e conferir o tempo
+- [ ] Ouvir o som do fim do descanso e ver se a tela fica acesa
+- [ ] Ligar os avisos, fechar o app e receber o treino do dia e uma mensagem. No iPhone, com o app instalado
+- [ ] Importar um treino real de um relógio e um arquivo do Apple Saúde
 - [ ] Fechar o app no meio do treino e retomar
 - [ ] Tirar foto de refeição pela câmera e escolher uma da galeria
 - [ ] Usar modo avião, registrar, voltar à rede e conferir em outro aparelho

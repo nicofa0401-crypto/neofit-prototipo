@@ -25,9 +25,11 @@ Referência visual e funcional — NeoFit-Fluxos-v3.pdf, 106 páginas. A numera�
 
 A etapa 6 usa um servidor Node.js com SQLite em um único processo. A escolha evita contratar serviços antes do piloto e atende a poucas centenas de pessoas. Trocar por PostgreSQL e armazenamento de objetos só se justifica com mais de um servidor.
 
-Na etapa 7, o mapa mostra os cinco grupos abertos ligados por uma trilha e destaca os que a pessoa participa. A lista traz os mesmos grupos. O mapa é ilustrativo e não usa localização. Vídeos, notificações com o app fechado e grupos abertos criados por usuários ficaram fora desta versão.
+Na etapa 7, o mapa mostra os cinco grupos abertos ligados por uma trilha e destaca os que a pessoa participa. A lista traz os mesmos grupos. O mapa é ilustrativo e não usa localização. Vídeos e grupos abertos criados por usuários ficaram fora desta versão.
 
 Na etapa 8, a parte que não depende do responsável está pronta. Faltam celulares reais, beta, hospedagem, e-mail, revisão jurídica e publicação. O [roteiro de lançamento](docs/LANCAMENTO.md) reúne as decisões e as listas de conferência.
+
+Depois da pesquisa de mercado, quatro partes entraram antes do piloto. A biblioteca passou a 153 exercícios com desenhos próprios, porque os acervos de imagens avaliados não tinham licença clara para uso comercial. Os avisos usam Web Push sem serviço intermediário. Sono e recuperação guardam o que a pessoa informa. A importação lê arquivos exportados. Conexão direta com relógios depende de aprovação da Garmin e de um aplicativo nativo para Apple Saúde e Conexão Saúde. As orientações dos exercícios precisam da revisão de um profissional de educação física antes da publicação.
 
 O primeiro marco para uso individual reúne as etapas 1 a 4. Nutrição pode avançar após a agenda. Contas e serviços são pré-requisitos para publicar ou conversar de verdade. Cada etapa admite vários commits pequenos. Os critérios acima representam metas, não funcionalidades já entregues.
 

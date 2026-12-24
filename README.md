@@ -51,10 +51,13 @@ Consulte [PLANO.md](PLANO.md) para ver a ordem das entregas, as páginas de refe
 
 - O primeiro acesso reúne as opções de séries, nutrição e comunidade. O tour curto fica em Ver tour.
 - A página Treino mostra a semana de segunda a domingo. Use o calendário para mudar de mês e a trilha para navegar na semana selecionada. O primeiro dia começa vazio, com a opção de usar um treino pronto. Os modelos não trazem carga. A primeira série parte da última carga registrada no mesmo exercício. O treino de exemplo das versões anteriores sai na primeira abertura se não tiver sido usado.
-- Abra um dia de hoje em diante para montar um treino. Busque exercícios por nome ou grupo, crie os seus e toque em um exercício para ajustar séries, repetições, carga e descanso. Arraste pelo número ou use o menu para reordenar. Salve para aplicar as mudanças. A sessão iniciada mantém a ficha original.
+- Abra um dia de hoje em diante para montar um treino. A biblioteca tem 153 exercícios, com desenho do movimento e duas orientações curtas em Como fazer. Busque por nome, grupo ou equipamento, em português ou inglês. Prancha e cardio usam segundos ou minutos no lugar das repetições. Crie os seus e toque em um exercício para ajustar séries, repetições, carga e descanso. Arraste pelo número ou use o menu para reordenar. Salve para aplicar as mudanças. A sessão iniciada mantém a ficha original.
 - Marque “Guardar uma cópia” para reutilizar uma ficha. Os modelos NeoFit e as suas fichas aparecem no editor e em Perfil → Treinos salvos. Confira a data ao abrir um modelo. Salvar no editor substitui a ficha daquela data.
 - Para repor um treino passado sem sessão, escolha os exercícios pendentes e o destino. Revise a lista antes de confirmar. A reposição acrescenta os itens ao treino de hoje ou de uma data futura sem sessão e mantém o registro da origem. Sessões parciais permanecem no histórico.
 - Ajuste cargas e repetições, confirme cada série e controle o intervalo. Pausar permite continuar, salvar e sair, encerrar parcialmente após uma série ou descartar. O tempo continua correndo se apenas fechar a página com uma sessão ativa.
+- Em Ajustes → Avisos, escolha som, vibração e tela acesa durante o treino. Com a tela bloqueada, o celular pode adiar o aviso do descanso. Com conta, ligue o aviso do treino do dia, no horário escolhido, e o de mensagens. No iPhone, os avisos com o app fechado exigem instalar na tela de início. O servidor precisa estar em https, ou em localhost para testes.
+- Em Sono e recuperação, registre horas de sono, disposição e dor muscular. Todos os campos são opcionais. A tela mostra 14 dias e médias só dos dias informados. A comparação entre sono e disposição aparece com três noites de cada lado e não indica causa.
+- Em Importar treinos, escolha arquivos do Hevy, Strong, Fitbod, Garmin, Apple Saúde ou Strava, ou qualquer treino em FIT, TCX ou GPX. Confira a lista antes de salvar. Registros já importados ou que começam junto com outro ficam desmarcados. Cada importação pode ser desfeita. Uma atividade sem séries conta nas metas, mas não conclui o treino de força planejado. Não há conexão direta com relógios.
 - Consulte ou corrija as séries em Histórico de treinos. Encerramentos parciais ficam identificados. O resumo semanal conta dias com pelo menos uma conclusão.
 - Em Perfil, toque no nome para personalizá-lo. Os indicadores usam o histórico local. Cada treino concluído conta uma vez e várias sessões na mesma data somam um dia ativo. A sequência conta semanas consecutivas de segunda a domingo com treino concluído. A semana atual pode continuar a sequência até domingo.
 - Em Meu progresso, escolha o exercício, o equipamento e as repetições. O gráfico mostra a maior carga semanal nas últimas seis semanas ou nos três meses de calendário mais recentes, incluindo o atual. Em um ano, mostra os máximos dos últimos doze meses de calendário. Períodos sem carga ficam em branco. A primeira marca é a referência. Para revisar uma série, abra a data na lista abaixo do gráfico.
@@ -69,11 +72,11 @@ Consulte [PLANO.md](PLANO.md) para ver a ordem das entregas, as páginas de refe
 - A comunidade exige conta e conexão. Crie um perfil com nome, @usuário e foto e escolha quem pode vê-lo. As publicações, conversas e grupos de demonstração das versões anteriores deixaram de aparecer.
 - Vocês são amigos quando um segue o outro. Só amigos trocam mensagens diretas e entram em grupos fechados por convite. Cada publicação vai para todos, só amigos ou um dos grupos abertos, e o app mostra o que será publicado antes de enviar. Stories aceitam uma foto e somem em 24 horas. Vídeos ainda não são aceitos.
 - Um treino concluído pode virar publicação com nome, data, duração e totais. Uma ficha pode ser enviada em uma conversa e salva por quem recebe. As cargas nunca são enviadas. Refeições, histórico e localização não têm como ser compartilhados.
-- As mensagens chegam em tempo real enquanto o app está aberto. Não há notificação com o app fechado.
+- As mensagens chegam em tempo real enquanto o app está aberto. Com o app fechado, um aviso diz quem escreveu, sem mostrar o texto, se a pessoa ligar os avisos.
 - Bloquear desfaz a amizade e esconde os dois lados. Denúncias chegam à moderação com uma cópia do conteúdo.
 - O cadastro pede o aceite dos termos, a declaração de 18 anos e uma autorização separada para guardar registros que podem revelar dados de saúde. Quando a versão em server/policy.js muda, a conta fica pausada até um novo aceite.
 - Em Ajustes, use Instalar no aparelho para abrir o app em tela cheia. A opção aparece quando o NeoFit é aberto por um endereço da web.
-- Em Perfil → Conta e sincronização, crie uma conta ou entre. Se o navegador já tiver registros, o app pergunta antes de juntar à conta. Treinos, fichas, agenda, nutrição, fotos, perfil e ajustes são sincronizados. O treino em andamento fica no aparelho até ser concluído.
+- Em Perfil → Conta e sincronização, crie uma conta ou entre. Se o navegador já tiver registros, o app pergunta antes de juntar à conta. Treinos, fichas, agenda, sono, nutrição, fotos, perfil e ajustes são sincronizados. O treino em andamento fica no aparelho até ser concluído.
 - Sem conexão, o app abre pelo endereço do servidor depois da primeira visita e guarda as mudanças para enviar depois. Se dois aparelhos mudarem o mesmo registro, vale a edição mais recente. Uma edição prevalece sobre uma exclusão. Os horários vêm do relógio de cada aparelho.
 - Em Cópia em arquivo, salve registros e fotos em um arquivo e restaure em outro navegador. Use essa opção para levar ao servidor o que foi registrado ao abrir index.html diretamente.
 - Sair da conta remove os registros do navegador e mantém os da conta. Excluir a conta pede a senha e apaga registros e fotos do servidor. Os backups vencem depois de sete cópias diárias.
@@ -86,6 +89,9 @@ A aplicação não exige instalação. O navegador busca Manrope e Inter no Goog
 - index.html e app.js montam a navegação e integram os módulos anteriores.
 - workout.js implementa as regras de sessão. training-ui.js apresenta o fluxo e dispara ações.
 - agenda.js reúne as regras de datas, fichas e reposições. agenda-ui.js apresenta calendário, editor e biblioteca.
+- library.js traz os exercícios e os nomes usados por outros aplicativos. demo.js desenha e anima os movimentos.
+- alerts.js cuida do som, da vibração, da tela acesa e da inscrição nos avisos. server/push.js cifra e envia os avisos com o app fechado e cria as próprias chaves no banco.
+- recovery.js e recovery-ui.js guardam e mostram sono, disposição e dor. import.js lê os arquivos de outros aplicativos no navegador e import-ui.js apresenta a revisão.
 - nutrition.js reúne as regras do diário, das metas e das fases. media.js prepara e guarda as fotos. nutrition-ui.js e nutrition.css apresentam o diário.
 - records.js divide o estado em registros e valida cada um, no navegador e no servidor. cloud.js cuida da conta e da sincronização. account-ui.js e account.css apresentam as telas de conta e as cópias. sw.js guarda os arquivos do app para uso sem conexão. Um arquivo novo precisa entrar na lista dele.
 - social.js conversa com a API da comunidade e recebe os avisos em tempo real. social-ui.js apresenta feed, stories, pessoas, grupos e moderação. chat-ui.js apresenta as conversas. social.css define os estilos.
@@ -108,6 +114,7 @@ node tests/recap-browser.cjs
 node tests/nutrition-browser.cjs
 node tests/account-browser.cjs
 node tests/social-browser.cjs
+node tests/extras-browser.cjs
 node tests/a11y-browser.cjs
 ```
 
