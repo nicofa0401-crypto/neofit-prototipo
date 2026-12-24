@@ -1,5 +1,5 @@
 function mountAgenda({SCREENS,AFTER,A,esc,fmt,go,back,openSheet,closeSheet,toast,read,persist,
-  library,templates,render,icon,button,row,body,photo,dayName,total,weekdays,selectedDay,select}) {
+  templates,render,icon,button,row,body,photo,dayName,total,weekdays,selectedDay,select}) {
   const G=Agenda;
   const byId=id=>document.getElementById(id);
   const dateLabel=key=>dayName(G.date(key));
@@ -9,10 +9,20 @@ function mountAgenda({SCREENS,AFTER,A,esc,fmt,go,back,openSheet,closeSheet,toast
   const dateInput=(label,key)=>`<label class="ag-field">${label}
     <input type="date" id="target" min="${G.today()}" max="9999-12-31" value="${key}"></label>`;
   const stats=plan=>`${plan.ex.length} exercício${plan.ex.length===1?'':'s'} · ${total(plan.ex)} séries`;
-  const list=ex=>ex.map(e=>`<div class="nf-entry"><span>${esc(e.n)}</span>${e.sets} × ${e.reps}</div>`).join('');
+  const list=ex=>ex.map(e=>`<div class="nf-entry"><span>${esc(e.n)}</span>${G.volume(e)}</div>`).join('');
   const safe=action=>{try{return action();}catch(error){toast(error.message);}};
-  const catalog=Object.entries(library).flatMap(([group,items])=>items.map(([n,eq])=>({n,eq,group,sets:3,reps:12,kg:0,rest:90})));
-  const groups=[...Object.keys(library),'Abdômen','Glúteos','Corpo todo','Outro'];
+  const catalog=Library.catalog();
+  // Exercícios próprios antigos podem ter um grupo que a biblioteca não usa mais.
+  const groups=()=>[...new Set([...Library.groups,...exercises().map(e=>e.group).filter(Boolean),'Outro'])];
+  const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function showDemo(name) {
+    const item=Library.find(name);
+    openSheet(`<h2>${esc(item.n)}</h2><p>${esc(item.group)} · ${esc(item.eq)}</p>
+      <div class="dm-stage">${Demo.draw(item.demo)}</div>
+      <ol class="dm-tips">${Demo.tips(item.demo).map(tip=>`<li>${tip}</li>`).join('')}</ol>
+      <small>Desenho simplificado do movimento. Se sentir dor, pare e procure um profissional.</small>
+      ${calm() || Demo.still(item.demo)?'':button('demoAgain','Ver de novo','sec').replace('data-act',`data-name="${esc(item.demo)}" data-act`)}`,sheet=>{if(!calm())Demo.play(sheet.querySelector('.dm-stage'),item.demo);});
+  }
   let cursor, draft, original, picked, search, group, recovery, source;
 
   SCREENS.calendar=()=>{
@@ -32,7 +42,7 @@ function mountAgenda({SCREENS,AFTER,A,esc,fmt,go,back,openSheet,closeSheet,toast
       <div class="legend">${['Concluído','Pendente','Planejado','Parcial'].map(s=>`<span data-status="${s}">${s}</span>`).join('')}</div>
       <div class="preview"><strong>${dayName(active.date)} · ${active.status}</strong>
         <h1>${esc(active.done?.title || active.plan?.t || active.partial?.title || 'Dia livre')}</h1>
-        ${active.done?`<p>${active.done.log.length} séries concluídas</p>`:active.plan?`<p>${stats(active.plan)}</p>`:''}</div>
+        ${active.done?`<p>${active.done.log.length?active.done.log.length+' séries concluídas':esc(active.done.activity.kind)}</p>`:active.plan?`<p>${stats(active.plan)}</p>`:''}</div>
       ${button('openDate','Ver dia','bottom')}`);
   };
   function changeMonth(delta) {
@@ -61,7 +71,7 @@ function mountAgenda({SCREENS,AFTER,A,esc,fmt,go,back,openSheet,closeSheet,toast
       <div id="exercises">${plan.ex.map((e,i)=>`<div class="ag-ex">
         <span class="ag-grip" aria-hidden="true">${i+1}</span>
         <button data-act="editExercise" data-i="${i}">${esc(e.n)}
-          <small>${e.sets} × ${e.reps} · ${esc(e.eq)} · ${e.kg?fmt(e.kg)+' kg':'sem carga'} · ${e.rest??90} s</small></button>
+          <small>${G.volume(e)} · ${esc(e.eq)} · ${e.unit?'':e.kg?fmt(e.kg)+' kg · ':'sem carga · '}${e.rest??90} s</small></button>
         <button aria-label="Opções de ${esc(e.n)}" data-act="exerciseMenu" data-i="${i}">•••</button></div>`).join('')}
         ${row('goAdd','mais','Adicionar exercício')+row('savedPlans','salvar','Usar treino salvo')}</div>
       ${plan.ex.length>1?'<small>Arraste pelo número ou use o menu ••• para mudar a ordem.</small>':''}
@@ -109,14 +119,20 @@ function mountAgenda({SCREENS,AFTER,A,esc,fmt,go,back,openSheet,closeSheet,toast
   }
 
   const exercises=()=>[...catalog,...read().customExercises,...draft.custom];
+  function matches(item) {
+    const known=Library.find(item.n), text=Library.plain([item.n,item.group,item.eq,...(known?.names||[])].join(' '));
+    return Library.plain(search).split(' ').every(word=>text.includes(word));
+  }
   function results() {
     const included=new Set(draft.plan.ex.map(e=>G.normalize(e.n)));
     const html=exercises().map((e,i)=>{
-      if((group!=='Todos' && e.group!==group) || !G.normalize(e.n+' '+e.group).includes(G.normalize(search)))return '';
+      if((group!=='Todos' && e.group!==group) || !matches(e))return '';
       const has=included.has(G.normalize(e.n));
-      return `<button class="nf-entry" data-act="pick" data-i="${i}" aria-pressed="${picked.has(i)}" ${has?'disabled':''}>
+      const known=Library.find(e.n);
+      return `<div class="ag-find">${known?`<button data-act="demo" data-name="${esc(e.n)}" aria-label="Como fazer ${esc(e.n)}">${Demo.draw(known.demo)}</button>`:`<i>${icon('treino')}</i>`}
+        <button class="nf-entry" data-act="pick" data-i="${i}" aria-pressed="${picked.has(i)}" ${has?'disabled':''}>
         <span>${esc(e.n)}<small>${esc(e.group)} · ${esc(e.eq)}</small></span>
-        ${has?'No treino':icon(picked.has(i)?'feito':'mais')}</button>`;
+        ${has?'No treino':icon(picked.has(i)?'feito':'mais')}</button></div>`;
     }).join('');
     byId('matches').innerHTML=html || '<p>Nenhum exercício encontrado.</p>';
     const add=byId('addPicked');
@@ -125,7 +141,7 @@ function mountAgenda({SCREENS,AFTER,A,esc,fmt,go,back,openSheet,closeSheet,toast
   }
   SCREENS.adicionar=()=>page(heading('Adicionar exercício')+`
     <label class="ag-search">${icon('busca')}<input id="searchExercise" type="search" aria-label="Buscar exercício" placeholder="Buscar exercício ou grupo" value="${esc(search)}"></label>
-    <div class="ag-groups">${['Todos',...groups].map(g=>`<button aria-pressed="${group===g}" data-act="grp">${g}</button>`).join('')}</div>
+    <div class="ag-groups">${['Todos',...groups()].map(g=>`<button aria-pressed="${group===g}" data-act="grp">${g}</button>`).join('')}</div>
     <div class="ag-results" id="matches"></div>
     <div>${row('ownEx','editar','Criar exercício próprio')}
       <button class="btn" data-act="addPicked" id="addPicked"></button></div>`,'finder');
@@ -145,9 +161,11 @@ function mountAgenda({SCREENS,AFTER,A,esc,fmt,go,back,openSheet,closeSheet,toast
     const item=own?{n:search,eq:'Livre',sets:3,reps:12,kg:0}:draft.plan.ex[i];
     return page(heading(own?'Criar exercício':'Editar exercício')+`<strong>${dateLabel(draft.key)}</strong>
       ${own?input('name','Nome',item.n,'text')+`<label class="ag-field">Grupo muscular
-        <select id="muscle">${groups.map(g=>`<option ${g===group?'selected':''}>${g}</option>`).join('')}</select></label>`+
-        input('equipment','Equipamento',item.eq,'text'):`<div><h1>${esc(item.n)}</h1><p>${esc(item.eq)}</p></div>`}
-      <div class="ag-fields">${input('sets','Séries',item.sets)+input('repetitions','Repetições',item.reps)+
+        <select id="muscle">${groups().map(g=>`<option ${g===group?'selected':''}>${g}</option>`).join('')}</select></label>`+
+        input('equipment','Equipamento',item.eq,'text'):`<div><h1>${esc(item.n)}</h1><p>${esc(item.eq)}</p></div>
+        ${Library.find(item.n)?`<button class="nf-row" data-act="demo" data-name="${esc(item.n)}">${icon('iniciar')}Como fazer</button>`:''}`}
+      <div class="ag-fields">${input('sets','Séries',item.sets)+input('repetitions','Quantidade',item.reps)+`<label class="ag-field">Medida
+        <select id="unit">${[['','Repetições'],['s','Segundos'],['min','Minutos']].map(([v,t])=>`<option value="${v}" ${v===(item.unit||'')?'selected':''}>${t}</option>`).join('')}</select></label>`+
         input('weight','Carga em kg',fmt(item.kg).replaceAll('.',''),'decimal')+input('restSeconds','Descanso em s',item.rest??90)}</div>
       ${own?'<p>O exercício ficará na biblioteca quando você salvar o treino.</p>':''}
       <button class="btn bottom" data-act="applyExercise" data-i="${i??''}">${own?'Criar e adicionar':'Aplicar ao treino'}</button>`);
@@ -158,7 +176,8 @@ function mountAgenda({SCREENS,AFTER,A,esc,fmt,go,back,openSheet,closeSheet,toast
     const number=id=>/^\d+(?:[.,]\d{1,3})?$/.test(value(id))?Number(value(id).replace(',','.')):NaN;
     const base=own?{n:value('name'),eq:value('equipment'),group:value('muscle')}:draft.plan.ex[index];
     if(own && exercises().some(e=>G.normalize(e.n)===G.normalize(base.n)))return toast('Esse exercício já está na biblioteca.');
-    const item=safe(()=>G.validate({...base,sets:number('sets'),reps:number('repetitions'),kg:number('weight'),rest:number('restSeconds')}));
+    const {unit:old,...plain}=base, unit=value('unit');
+    const item=safe(()=>G.validate({...plain,...(unit?{unit}:{}),sets:number('sets'),reps:number('repetitions'),kg:number('weight'),rest:number('restSeconds')}));
     if(!item)return;
     if(own){
       draft.custom.push(item);
@@ -199,7 +218,7 @@ function mountAgenda({SCREENS,AFTER,A,esc,fmt,go,back,openSheet,closeSheet,toast
       ${dateInput('Repor em',recovery.to)}
       <div><h2>O que deseja incluir?</h2>${remaining.map(i=>{
         const e=plan.ex[i];
-        return `<label class="nf-entry"><span>${esc(e.n)}<small>${e.sets} × ${e.reps} · ${esc(e.eq)}</small></span>
+        return `<label class="nf-entry"><span>${esc(e.n)}<small>${G.volume(e)} · ${esc(e.eq)}</small></span>
           <input type="checkbox" data-replace="${i}" ${recovery.indices.includes(i)?'checked':''}></label>`;
       }).join('')}</div>
       ${button('previewMakeUp','Revisar reposição','bottom')}`);
@@ -221,6 +240,8 @@ function mountAgenda({SCREENS,AFTER,A,esc,fmt,go,back,openSheet,closeSheet,toast
   };
 
   Object.assign(A,{
+    demo:el=>showDemo(el.dataset.name),
+    demoAgain:el=>{Demo.play(document.querySelector('.dm-stage'),el.dataset.name);},
     calendar:()=>{cursor=selectedDay();go('calendar');},
     calendarToday:()=>{cursor=G.today();render('none');},
     prevMonth:()=>changeMonth(-1),nextMonth:()=>changeMonth(1),

@@ -5,7 +5,7 @@ const Progress = (() => {
   function completed(sessions,today) {
     const seen=new Set();
     return sessions.filter(s=>{
-      if(s.partial || !s.log.length || s.day>today || !G.valid(s.day) || seen.has(s.id))return false;
+      if(s.partial || !(s.log.length || s.activity) || s.day>today || !G.valid(s.day) || seen.has(s.id))return false;
       seen.add(s.id);
       return true;
     }).sort((a,b)=>a.day.localeCompare(b.day)||a.startedAt-b.startedAt);
@@ -17,8 +17,8 @@ const Progress = (() => {
     for(const session of records) {
       if(!session.track)continue;
       const best=new Map();
-      for(const {n,eq,kg,reps} of session.log) {
-        if(!Number.isFinite(kg)||kg<0||!Number.isInteger(reps)||reps<1)continue;
+      for(const {n,eq,kg,reps,unit} of session.log) {
+        if(unit||!Number.isFinite(kg)||kg<0||!Number.isInteger(reps)||reps<1)continue;
         const key=JSON.stringify([G.normalize(n),G.normalize(eq||''),reps]);
         if(!groups.has(key))groups.set(key,{key,n,eq,reps,points:[]});
         best.set(key,Math.max(kg,best.get(key)??0));

@@ -72,7 +72,7 @@ const Workout = (() => {
     const exercise = plan[i];
     if (track) validate(kg, reps);
     const entry = {i, set, n: exercise.n, eq: exercise.eq,
-      kg: track ? kg : null, reps: track ? reps : null};
+      kg: track ? kg : null, reps: track ? reps : null, ...(exercise.unit ? {unit: exercise.unit} : {})};
     const next = {...run, log: [...run.log, entry]};
     if (set === exercise.sets) {
       if (i === plan.length - 1) return finish({...state, run: next}, now, false);

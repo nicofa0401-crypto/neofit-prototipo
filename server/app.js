@@ -5,10 +5,11 @@ const path=require('node:path');
 const {openDatabase}=require('./db.js');
 const {createPhotos}=require('./photos.js');
 const {createMailer,messages}=require('./mail.js');
-const {pull,push}=require('./sync.js');
+const sync=require('./sync.js');
 const {createLive}=require('./live.js');
 const {createSharedPhotos}=require('./shared-photos.js');
 const {createSocial}=require('./social.js');
+const {createPush}=require('./push.js');
 const auth=require('./auth.js');
 const {createAssets}=require('./assets.js');
 const policy=require('./policy.js');
@@ -36,7 +37,7 @@ class Refusal extends Error {
 const refuse=(status,message,code)=>{throw new Refusal(status,message,code);};
 
 function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',from='NeoFit <nao-responda@localhost>',trustProxy=false,
-  stage='local',owner='',contact='',invite='',
+  stage='local',owner='',contact='',invite='',pushRequest,
   mailer=createMailer({smtpUrl,from,dir})}) {
   const db=openDatabase(dir);
   const photos=createPhotos(db,dir);
@@ -106,8 +107,10 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
 
   const live=createLive(hash=>!!db.get('SELECT 1 FROM sessions WHERE hash=? AND expires>?',hash,Date.now()));
   const shared=createSharedPhotos(db,dir);
+  const push=createPush({db,refuse,limit,readJson,request:pushRequest,online:user=>live.online(user),
+    subject:/^[^\s@]+@[^\s@]+$/.test(contact)?'mailto:'+contact:origin});
   // Sem SMTP o link de confirmação só existe em arquivo, então o teste local não depende dele.
-  const social=createSocial({db,live,photos:shared,refuse,limit,readJson,readBody,mustVerify:mailer.real});
+  const social=createSocial({db,live,push,photos:shared,refuse,limit,readJson,readBody,mustVerify:mailer.real});
 
   /* ---------- rotas ---------- */
   const open={
@@ -184,6 +187,7 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
   // Sem o aceite da versão atual, a pessoa ainda pode sair, exportar e excluir.
   const BEFORE_CONSENT=new Set(['logout','consent','password','devices','devices/revoke','verify/send','account/export','account/delete'].map(n=>'/api/'+n));
   const personal={
+    ...push.routes,
     async 'POST /api/consent'({req,session}) {
       if(!policy.complete((await readJson(req)).accept))refuse(400,'Confirme os três itens para continuar.','consent');
       policy.record(db,session.user);
@@ -226,13 +230,13 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
     'GET /api/sync'({url,session}) {
       const since=Number(url.searchParams.get('since') ?? 0);
       if(!Number.isSafeInteger(since) || since<0)refuse(400,'Pedido inválido.');
-      return pull(db,session.user,since);
+      return sync.pull(db,session.user,since);
     },
     async 'POST /api/sync'({req,session}) {
       limit('sync:'+session.user,600,10);
       const {changes}=await readJson(req);
       if(!Array.isArray(changes) || changes.length>200)refuse(400,'Pedido inválido.');
-      const {released,...answer}=push(db,session.user,changes);
+      const {released,...answer}=sync.push(db,session.user,changes);
       await photos.release(session.user,released);
       return answer;
     },
@@ -355,11 +359,12 @@ function createApp({dir,publicUrl,backupDir=path.join(dir,'backups'),smtpUrl='',
   server.headersTimeout=20000;
   async function clean(now=Date.now()) {
     limits.clean(now);
+    push.clean(now);
     db.run('DELETE FROM sessions WHERE expires<?',now);
     db.run('DELETE FROM tokens WHERE expires<?',now);
     await photos.sweep(now);
     await social.clean(now);
   }
-  return {server,db,photos,social,shared,clean,close:()=>new Promise(done=>{live.stop();server.close(()=>{db.close();done();});server.closeAllConnections();})};
+  return {server,db,photos,social,shared,push,clean,close:()=>new Promise(done=>{live.stop();push.stop();server.close(()=>{db.close();done();});server.closeAllConnections();})};
 }
 module.exports={createApp};

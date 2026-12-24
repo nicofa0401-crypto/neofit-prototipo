@@ -30,19 +30,22 @@ const Records = (() => {
     return result;
   };
   const exercise={n:text(200,1),eq:optional(text(200)),sets:integer(1,999),reps:integer(1,1e6),kg:number(0,1e6),
-    rest:optional(integer(0,86400)),group:optional(text(60))};
+    rest:optional(integer(0,86400)),group:optional(text(60)),unit:optional(oneOf(['s','min']))};
   const plan={t:text(200),ex:list(shape(exercise),200)};
   const goals=shape({...Object.fromEntries(N.FIELDS.map(f=>[f.key,maybe(number(0,f.max))])),water:maybe(integer(0,40*N.CUP))});
   const moved=v=>{
     need(v && typeof v==='object' && !Array.isArray(v));
     return Object.fromEntries(Object.entries(v).map(([i,to])=>{need(/^\d{1,3}$/.test(i));return [i,day(to)];}));
   };
+  const activity=shape({kind:text(60,1),distance:maybe(number(0,1e8)),hr:maybe(integer(1,300)),kcal:maybe(integer(0,1e6))});
   const RULES={
     profile:[null,shape({name:text(80),bio:text(400)})],
-    prefs:[null,shape({parts:shape({series:flag,nutri:flag,comu:flag,dicas:flag}),privacy:oneOf(['Público','Só amigos','Privado']),tourDone:flag})],
+    prefs:[null,shape({parts:shape({series:flag,nutri:flag,comu:flag,dicas:flag,sono:optional(flag)}),privacy:oneOf(['Público','Só amigos','Privado']),tourDone:flag})],
     session:[id,shape({id,title:text(200),day,startedAt:number(0,1e14),durationMs:number(0,1e12),track:flag,partial:flag,
       log:list(shape({i:integer(0,999),set:integer(1,999),n:text(200,1),eq:optional(text(200)),kg:maybe(number(0,1e6)),
-        reps:maybe(integer(1,Number.MAX_SAFE_INTEGER))}),1000)})],
+        reps:maybe(integer(1,Number.MAX_SAFE_INTEGER)),unit:optional(oneOf(['s','min']))}),1000),
+      // Registros trazidos de outro aplicativo ou relógio.
+      activity:optional(activity),from:optional(shape({app:text(60,1),at:number(0,1e14)}))})],
     plan:[day,shape(plan)],
     moved:[day,moved],
     exercise:[text(200,1),shape(exercise)],
@@ -53,6 +56,7 @@ const Records = (() => {
     drink:[id,shape({id,day,type:oneOf(N.DRINKS),ml:integer(1,5000),count:integer(1,99),time})],
     diet:[id,shape({id,name:text(200,1),notes:text(4000),goals})],
     goals:[id,goals],
+    checkin:[day,shape({sleep:maybe(integer(0,1440)),energy:maybe(integer(1,5)),soreness:maybe(integer(1,5))})],
     period:[day,shape({from:day,plan:id,name:text(200),goals})]
   };
   const cut=key=>{const i=key.indexOf(':');return i<0?[key,null]:[key.slice(0,i),key.slice(i+1)];};
@@ -91,6 +95,7 @@ const Records = (() => {
     n.diets.forEach(d=>put('diet',d.id,d));
     Object.entries(n.goals).forEach(([key,value])=>put('goals',key,value));
     n.periods.forEach(p=>put('period',p.from,p));
+    Object.entries(state.recovery || {}).forEach(([key,value])=>put('checkin',key,value));
     return map;
   }
   // Troca as partes sincronizadas pelo conteúdo do mapa. O resto do estado não muda.
@@ -112,7 +117,7 @@ const Records = (() => {
     return {...state,parts,privacy,tourDone,
       profile:map.get('profile') || {name:'',bio:''},
       sessions:of('session').map(([,s])=>s).sort((a,b)=>b.startedAt-a.startedAt),
-      agenda:Object.fromEntries(of('plan')),moved:Object.fromEntries(of('moved')),
+      agenda:Object.fromEntries(of('plan')),moved:Object.fromEntries(of('moved')),recovery:Object.fromEntries(of('checkin')),
       customExercises:kept('exercise',state.customExercises.map(e=>G.normalize(e.n))).map(([,e])=>e),
       templates:of('template').map(([,t])=>t).sort((a,b)=>b.at-a.at),
       favorites:kept('favorite',state.favorites).map(([name])=>name),

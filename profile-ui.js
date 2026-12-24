@@ -41,6 +41,8 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
         ${link('psub','salvar','Treinos salvos','','data-k="salvos"')}
         ${link('progress','progresso','Meu progresso')}
         ${link('history','calendario','Histórico de treinos')}
+        ${on('sono')?link('recovery','descanso','Sono e recuperação'):''}
+        ${link('importer','enviar','Importar treinos','De relógios e outros aplicativos')}
         ${read().parts.comu?link('soMine','fotos','Perfil na comunidade',social.state.me?'@'+esc(social.state.me.handle):''):''}
         ${read().parts.comu && social.state.moderator?link('soModeration','ajuda','Moderação'):''}
         ${link('guide','ajuda','Ajuda e tour')}</div>`,'with-tabs');
@@ -151,15 +153,18 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
     ['series','progresso','Registrar séries','Cargas e repetições nos próximos treinos'],
     ['nutri','nutricao','Nutrição','Refeições e água'],
     ['comu','comunidade','Comunidade','Grupos, conversas e publicações'],
+    ['sono','descanso','Sono e recuperação','Sono, disposição e dor muscular'],
     ['dicas','ajuda','Dicas rápidas','Sugestões durante o uso']
   ];
+  // Contas criadas antes desta área não têm a escolha guardada e começam com ela ligada.
+  const on=key=>read().parts[key]!==false;
   SCREENS.config=()=>page(top('Ajustes')+`<div><strong>Áreas do aplicativo</strong>
     <div class="nf-entry">${icon('treino')}<span>Treino<small>Agenda e fichas</small></span><small>Sempre ativo</small></div>
     ${settings.map(([key,symbol,title,sub])=>`<button class="nf-entry" role="switch" data-act="part" data-k="${key}"
-      aria-checked="${read().parts[key]}">${icon(symbol)}<span>${title}<small>${sub}</small></span>
-      <i class="tog ${read().parts[key]?'on':''}"></i></button>`).join('')}
+      aria-checked="${on(key)}">${icon(symbol)}<span>${title}<small>${sub}</small></span>
+      <i class="tog ${on(key)?'on':''}"></i></button>`).join('')}
     <small>Desativar uma área preserva seus dados.</small></div>
-    <div>${link('guide','ajuda','Ajuda e tour')+link('bell','avisos','Notificações')+privacyLink()}
+    <div>${link('guide','ajuda','Ajuda e tour')+link('bell','avisos','Notificações')+link('alerts','tempo','Avisos','Fim do descanso, treino do dia e mensagens')+privacyLink()}
       ${link('account','enviar','Conta e sincronização',esc(cloud.label()))}
       ${A.canInstall()?link('install','iniciar','Instalar no aparelho','Abre em tela cheia, com ícone próprio'):''}
       ${cloud.state.linked?'':link('reset','voltar','Apagar meus dados')}</div>`);
@@ -182,7 +187,7 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
     const state=read(),today=G.today();
     const upcoming=Object.keys(state.agenda).filter(key=>key>=today && G.entry(state,key).status==='Planejado').sort().slice(0,3);
     const recent=summary().earned.slice(0,3);
-    return page(top('Notificações')+`<div id="soNotices" hidden></div><div><strong>Próximos treinos</strong>
+    return page(top('Notificações',`<button data-act="alerts">Avisos</button>`)+`<div id="soNotices" hidden></div><div><strong>Próximos treinos</strong>
       ${upcoming.map(key=>`<button class="nf-entry" data-act="mapDate" data-key="${key}">${icon('calendario')}
         <span>${esc(state.agenda[key].t)}<small>${dayName(G.date(key))}</small></span>${icon('avancar',18)}</button>`).join('')||
         '<p>Sem treinos agendados.</p>'}</div>
@@ -229,7 +234,7 @@ function mountProfile({SCREENS,AFTER,A,read,persist,templates,resetApp,render,go
     },
     part:el=>{
       const key=el.dataset.k;
-      refresh({parts:{...read().parts,[key]:!read().parts[key]}},el);
+      refresh({parts:{...read().parts,[key]:!on(key)}},el);
     },
     reset:()=>openSheet(`<h2>Apagar seus dados?</h2><p>Isso apaga treinos, fichas, perfil, refeições e fotos deste navegador. Não é possível desfazer.</p>
       ${button('closeSheet','Manter meus dados','sec')+button('confirmReset','Apagar tudo','pf-danger')}`,

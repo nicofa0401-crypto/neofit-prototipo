@@ -271,7 +271,7 @@ function mountCommunity({SCREENS,AFTER,A,read,persist,render,go,back,tab,openShe
       ${button('soSetAudience','Confirmar público')}`);
   }
   function pickWorkout() {
-    const done=read().sessions.filter(s=>!s.partial).slice(0,15);
+    const done=read().sessions.filter(s=>!s.partial && s.log.length).slice(0,15);
     openSheet(`<h2>Escolha um treino</h2>${done.length?`<div>${done.map(s=>`<button class="nf-entry" data-act="soUseWorkout" data-id="${esc(s.id)}">
       <span>${esc(s.title)}<small>${dayName(G.date(s.day))} · ${trainingText(summarize(s))}</small></span></button>`).join('')}</div>`:'<p>Conclua um treino para compartilhar o resumo.</p>'}`);
   }
@@ -626,6 +626,7 @@ function mountCommunity({SCREENS,AFTER,A,read,persist,render,go,back,tab,openShe
   const gone=()=>{cache.clear();closeSheet(true);section='feed';tab('comunidade');};
   Object.assign(A,{
     soRetry:()=>render('none'),soReload:()=>attempt(async()=>{await cloud.connect();await social.load();}),
+    soChats:()=>{section='chat';tab('comunidade');},
     soSection:el=>{section=el.dataset.k;render('none');},
     soLayout:el=>{layout=el.dataset.k;byId('soMain').innerHTML=drawGroups(cache.get('communities'));document.querySelector(`[data-act="soLayout"][data-k="${layout}"]`).focus();},
     soSearch:()=>{query='';go('buscarPessoas');},

@@ -243,7 +243,7 @@ function mountCloud({read,persist,idle,refresh,fresh,photosOf,wipe}) {
     const count={sessions:state.sessions.length,meals:days.reduce((n,d)=>n+d.meals.length,0),
       plans:Object.keys(state.agenda).length};
     const other=state.run || days.length || state.templates.length || state.customExercises.length || state.favorites.length ||
-      state.profile.name || state.profile.bio || state.nutri.diets.length || state.nutri.periods.length;
+      state.profile.name || state.profile.bio || state.nutri.diets.length || state.nutri.periods.length || Object.keys(state.recovery).length;
     return {...count,any:!!(count.sessions || count.plans || other)};
   }
   async function opened(owner) {

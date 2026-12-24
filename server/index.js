@@ -25,6 +25,7 @@ async function maintain() {
   } catch(error) {console.error('Falha na manutenção:',error);}
 }
 maintain();
+app.push.start();
 setInterval(maintain,36e5).unref();
 let stopping=false;
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>{

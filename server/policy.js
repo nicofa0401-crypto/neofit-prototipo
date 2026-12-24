@@ -1,5 +1,5 @@
 // Versão dos textos legais. Mudar a data pede um novo aceite de todas as contas.
-const VERSION='2026-12-23';
+const VERSION='2026-12-24';
 const KINDS=['terms','adult','health'];
 const accepted=(db,user)=>db.get(`SELECT COUNT(*) total FROM consents WHERE user=? AND version=? AND kind IN ('terms','adult','health')`,user,VERSION).total===KINDS.length;
 const complete=accept=>!!accept && KINDS.every(kind=>accept[kind]===true);

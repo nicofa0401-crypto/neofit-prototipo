@@ -10,14 +10,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const fmt=n=>Number(n).toLocaleString('pt-BR');
 
 /* ============ dados ============ */
-const LIB={
-  Peito:[['Supino reto','barra'],['Supino inclinado','halteres'],['Supino declinado','barra'],['Crucifixo','halteres'],['Crossover','polia'],['Peck deck','máquina'],['Flexão de braço','peso do corpo'],['Crucifixo inclinado','halteres'],['Supino com halteres','halteres'],['Pullover','halter']],
-  Costas:[['Puxada frontal','máquina'],['Remada curvada','barra'],['Remada baixa','polia'],['Barra fixa','peso do corpo'],['Pulldown','polia']],
-  Pernas:[['Agachamento livre','barra'],['Leg press','máquina'],['Cadeira extensora','máquina'],['Mesa flexora','máquina'],['Stiff','barra'],['Afundo','halteres'],['Elevação pélvica','barra']],
-  Ombros:[['Desenvolvimento','halteres'],['Elevação lateral','halteres'],['Elevação frontal','halteres'],['Crucifixo inverso','halteres']],
-  Braços:[['Rosca direta','barra'],['Rosca martelo','halteres'],['Tríceps pulley','polia'],['Tríceps testa','barra W'],['Tríceps corda','polia'],['Tríceps francês','halter']],
-};
-const equipOf=n=>{for(const g in LIB){const e=LIB[g].find(e=>e[0]===n);if(e)return e[1]}return 'livre'};
+const equipOf=n=>Library.find(n).eq;
 // Os modelos não sugerem carga. Quem define é a pessoa.
 const ex=(n,sets,reps)=>({n,sets,reps,kg:0,eq:equipOf(n)});
 const SAVED=[
@@ -34,12 +27,13 @@ const templates=()=>[...S.templates,...SAVED];
 const KEY='neofit-v1';
 const fresh=()=>({
   tourDone:false,tourStep:0,
-  parts:{series:true,nutri:true,comu:true,dicas:true},privacy:'Privado',
+  parts:{series:true,nutri:true,comu:true,dicas:true,sono:true},privacy:'Privado',
   profile:{name:'',bio:''},favorites:[],
   sessions:[],
   today:[],
   run:null,
   nutri:Nutrition.fresh(),
+  recovery:{},
 });
 let S;
 let unreadable = false;
@@ -109,6 +103,7 @@ function render(anim='fade'){
   if(at)view.querySelector(at)?.focus({preventScroll:true});
   else if(anim!=='none' && moved && title) {title.tabIndex=-1;title.focus({preventScroll:true});}
   moved=true;
+  Alerts.awake(route.s==='ativo' || route.s==='descanso');
   renderTabs(); (AFTER[route.s]||(()=>{}))(route.p); save();
 }
 
@@ -152,6 +147,7 @@ async function resetApp() {
     // Sem nenhuma foto no diário, um navegador que bloqueia o IndexedDB ainda pode recomeçar.
     await Media.clear().catch(error=>{if(Nutrition.photos(S.nutri).size)throw error;});
     localStorage.removeItem(KEY);
+    await Alerts.forget();
   } catch {
     toast('Não foi possível apagar os dados. Tente novamente.');
     return;
@@ -167,7 +163,7 @@ function adopt() {
   return true;
 }
 // Receber dados no meio de um formulário trocaria a tela em uso. Só as telas de consulta aceitam.
-const CALM=new Set(['treino','nutricao','perfil','comunidade','conta','archive','awards','notices','guide']);
+const CALM=new Set(['treino','nutricao','perfil','comunidade','conta','archive','awards','notices','guide','recuperacao','historico']);
 const idle=()=>!sheetOpen && !unreadable && CALM.has(route.s) && !view.contains(document.activeElement?.closest?.('input,textarea,select'));
 function refresh() {
   if(!idle())return;
@@ -183,22 +179,32 @@ cloud=mountCloud({read:()=>S,persist,idle,refresh,fresh:()=>prepare({}),
   photosOf:state=>Nutrition.photos(state.nutri),wipe:resetApp});
 social=mountSocial({cloud,active:()=>S.parts.comu,changed:renderTabs});
 mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, openSheet, closeSheet,
-  toast, read:()=>S, persist, library:LIB, templates, resetApp, render, cloud, social});
+  toast, read:()=>S, persist, templates, resetApp, render, cloud, social});
 // Links de e-mail trazem o código depois do #, que o navegador não envia ao servidor.
 const mailed=/^#(senha|confirmar)=([\w-]+)$/.exec(location.hash);
-if(mailed)history.replaceState(null,'',location.pathname+location.search);
+// O toque em um aviso abre a área certa. Uma sessão em andamento não é interrompida.
+const notified=/^#abrir=(treino|mensagens)$/.exec(location.hash);
+function openNotice(area) {
+  if(!S.tourDone || sheetOpen || !(CALM.has(route.s) || route.s==='avisos'))return;
+  if(area==='mensagens' && S.parts.comu)A.soChats();else A.today();
+}
+if(mailed || notified)history.replaceState(null,'',location.pathname+location.search);
 if(mailed?.[1]==='senha')route={s:'novaSenha',p:{token:mailed[2]}};
 // Sem os registros, o controle antigo faria a falta deles parecer uma exclusão.
 if(stored===null)cloud.unlink();
 render('fade');
 cloud.start();
+if(notified)openNotice(notified[1]);
 if(mailed?.[1]==='confirmar')A.confirmEmail(mailed[2]);
 // As fontes entram depois da primeira tela. Sem conexão, valem as do aparelho.
 const fonts=document.createElement('link');
 fonts.rel='stylesheet';
 fonts.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap';
 document.head.append(fonts);
-if('serviceWorker' in navigator && /^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.addEventListener('message',event=>{if(['treino','mensagens'].includes(event.data?.open))openNotice(event.data.open);});
+}
 // Com registros ilegíveis não dá para saber quais fotos estão em uso. Preservar todas.
 if(!unreadable)Media.sweep(Nutrition.photos(S.nutri)).catch(()=>{});
 }

@@ -59,3 +59,20 @@
   .agenda .nf-entry small,.ag-ex small { font-size:12px }
   .week-nav { gap:5px }
 }
+.ag-find { display:flex; align-items:center; gap:12px; border-top:1px solid var(--line) }
+.ag-find .nf-entry { border:0; flex:1; min-width:0 }
+.ag-find>button:first-child,.ag-find>i { flex:none; width:60px; height:52px; display:grid; place-items:center; border-radius:10px; background:var(--card); overflow:hidden }
+.dm { display:block; width:100%; fill:none; stroke-linecap:round; stroke-linejoin:round }
+.dm-scene { stroke:#5b5a6c; stroke-width:3 }
+.dm-scene rect { fill:#41404d; stroke:none }
+.dm-body { stroke:var(--accent-2); stroke-width:8 }
+.dm-far { stroke:#7a68b5 }
+.dm-body .dm-head { fill:var(--accent-2); stroke:none }
+.dm-ghost { stroke:#3d3b50; stroke-width:8 }
+.dm-load { fill:var(--lime); stroke:var(--lime); stroke-width:4 }
+.dm-plate { fill:none }
+.dm-rope { stroke:var(--lime); stroke-width:2 }
+.dm-stage { background:var(--bg1); border-radius:14px; padding:4px 8px; margin:14px 0; max-width:360px }
+.dm-tips { margin:0 0 14px; padding-left:20px; display:grid; gap:8px }
+.sheet small { display:block; color:var(--muted); font-size:13px; margin-bottom:12px }
+.ex-info button { min-height:44px; font-size:14px }

@@ -130,3 +130,18 @@ button { font-weight:700 }
   .nf-stats { font-size:20px }
   .nf-map button span { font-size:11px }
 }
+.rv-card span { flex:1 }
+.rv-scale,.im-unit { border:0; padding:0; margin:0; min-width:0 }
+.rv-scale legend,.im-unit legend { font:700 17px Manrope,system-ui,sans-serif; padding:0; margin-bottom:10px }
+.rv-scale div { display:grid; grid-template-columns:repeat(5,1fr); gap:8px }
+.rv-scale button { height:50px; border-radius:12px; background:var(--card2); font-size:18px }
+.rv-scale [aria-pressed=true] { background:var(--text); color:var(--bg1) }
+.rv-scale p { margin-top:8px }
+.rv .nf-step b { font-size:clamp(30px,10vw,42px) }
+.rv .rv-none { font:500 17px Inter,system-ui,sans-serif; color:var(--muted) }
+.im-file { display:grid; place-items:center; cursor:pointer; position:relative; overflow:hidden }
+.im-file input { position:absolute; inset:0; opacity:0; cursor:pointer; font-size:0 }
+.im-file:focus-within { outline:2px solid var(--accent-2); outline-offset:3px }
+.nf-entry .im-undo { width:auto; padding:0 4px; color:var(--accent-2); font-size:14px }
+.nf .im-facts { font-size:20px; padding-top:18px }
+.pf p+.btn { margin-top:12px }

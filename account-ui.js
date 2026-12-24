@@ -22,7 +22,7 @@ function mountAccount({SCREENS,AFTER,A,read,persist,render,go,back,tab,openSheet
   // Nada vem marcado. O item de saúde fica separado porque pede um consentimento próprio.
   const CONSENTS=[['terms','Li e aceito os <a href="termos.html" target="_blank" rel="noopener">termos de uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">política de privacidade</a>.'],
     ['adult','Tenho 18 anos ou mais.'],
-    ['health','Autorizo guardar na conta meus treinos, refeições, metas e fotos. Eles podem revelar informações sobre a minha saúde e servem só para mostrar e sincronizar meus registros.']];
+    ['health','Autorizo guardar na conta meus treinos, atividades importadas, sono, disposição, dor, refeições, metas e fotos. Eles podem revelar informações sobre a minha saúde e servem só para mostrar e sincronizar meus registros.']];
   const consents=()=>`<fieldset class="ac-consents"><legend>Sua autorização</legend>${CONSENTS.map(([kind,text])=>
     `<label class="ag-check"><input type="checkbox" name="${kind}" required><span>${text}</span></label>`).join('')}
     <p>Sem conta, os registros ficam só neste navegador. Para retirar a autorização, exclua a conta.</p></fieldset>`;

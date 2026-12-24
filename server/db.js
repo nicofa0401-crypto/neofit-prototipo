@@ -121,7 +121,14 @@ const STEPS=[`
   `CREATE TABLE consents (
     user TEXT NOT NULL REFERENCES users ON DELETE CASCADE, kind TEXT NOT NULL CHECK (kind IN ('terms','adult','health')),
     version TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user,kind,version)
-  ) STRICT;`];
+  ) STRICT;`,
+  // O endereço de aviso pertence à sessão. Sair ou desconectar o aparelho também o apaga.
+  `CREATE TABLE push (
+    endpoint TEXT PRIMARY KEY, user TEXT NOT NULL REFERENCES users ON DELETE CASCADE, session TEXT NOT NULL REFERENCES sessions ON DELETE CASCADE,
+    p256dh TEXT NOT NULL, auth TEXT NOT NULL, zone TEXT NOT NULL, minute INTEGER, messages INTEGER NOT NULL, sent TEXT, created INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX push_user ON push(user);
+  CREATE INDEX push_session ON push(session);`];
 
 function openDatabase(dir) {
   fs.mkdirSync(dir,{recursive:true});

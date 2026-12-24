@@ -8,7 +8,7 @@ const PAGE=20, HOUR=36e5, DAY=864e5, MAX_GROUP=50;
 const RESERVED=new Set(['neofit','admin','administrador','suporte','ajuda','moderador','moderacao','moderação','equipe','oficial','sistema']);
 const REASONS=['spam','ofensa','nudez','risco','falso','outro'];
 
-function createSocial({db,live,photos,refuse,limit,readJson,readBody,mustVerify}) {
+function createSocial({db,live,push,photos,refuse,limit,readJson,readBody,mustVerify}) {
   const normalize=Agenda.normalize;
 
   /* ---------- entrada ---------- */
@@ -41,7 +41,7 @@ function createSocial({db,live,photos,refuse,limit,readJson,readBody,mustVerify}
     if(value==null)return null;
     const clean=Records.clean('template:x',{...value,id:'x',at:0});
     if(!clean?.ex.length || !clean.t.trim())refuse(400,'Treino inválido.');
-    return JSON.stringify({t:clean.t,ex:clean.ex.map(({n,eq,sets,reps,rest})=>({n,eq,sets,reps,kg:0,rest}))});
+    return JSON.stringify({t:clean.t,ex:clean.ex.map(({n,eq,sets,reps,rest,unit})=>({n,eq,sets,reps,kg:0,rest,unit}))});
   }
 
   /* ---------- pessoas ---------- */
@@ -167,6 +167,8 @@ function createSocial({db,live,photos,refuse,limit,readJson,readBody,mustVerify}
       data.id,chat,me,body,photo,sheet,shared,data.story ?? null,Date.now());
     db.run('UPDATE chat_members SET seen=? WHERE chat=? AND user=?',lastInsertRowid,chat,me);
     tell(chat);
+    const {name}=db.get('SELECT name FROM people WHERE user=?',me);
+    for(const user of memberIds(chat))if(user!==me && !blocked(me,user))push.message(user,name,chat);
   }
 
   /* ---------- denúncias ---------- */

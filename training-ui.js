@@ -1,6 +1,6 @@
 // Interface de treino. Os dados ficam no mesmo armazenamento da aplicação.
 function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, openSheet,
-  closeSheet, toast, read, persist, library, templates, resetApp, render, cloud, social}) {
+  closeSheet, toast, read, persist, templates, resetApp, render, cloud, social}) {
   const W = Workout;
   const icon = (name,size=22) => `<img class="symbol" alt="" width="${size}" height="${size}" src="assets/icons/${name}.svg">`;
   const brand = '<span class="brand"><i></i>NeoFit</span>';
@@ -11,7 +11,7 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
   const dayName = date => date.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}).replace('-feira','');
   const dateOf = record => new Date(record.day+'T12:00:00');
   const last = log => log[log.length-1];
-  const label = item => item.kg == null ? 'Concluída' : `${fmt(item.kg)} kg × ${item.reps}`;
+  const label = item => item.reps == null ? 'Concluída' : item.unit ? Agenda.amount(item) : `${fmt(item.kg ?? 0)} kg × ${item.reps}`;
   const body = (content,cls='') => `<div class="body nf ${cls}">${content}</div>`;
   const getRun = () => read().run;
   const update = run => persist({...read(),run});
@@ -50,7 +50,7 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
   const selectedDay=()=>selected || G.today();
   const weekdays=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
   mountAgenda({SCREENS,AFTER,A,esc,fmt,go,back,openSheet,closeSheet,toast,read,persist,
-    library,templates,render,icon,button,row,body,photo,dayName,total,weekdays,selectedDay,
+    templates,render,icon,button,row,body,photo,dayName,total,weekdays,selectedDay,
     select:key=>{selected=key;tab('treino');}});
 
   mountNutrition({SCREENS,AFTER,A,esc,fmt,go,back,tab,openSheet,closeSheet,toast,read,persist,
@@ -60,13 +60,16 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
   mountAccount({SCREENS,AFTER,A,read,persist,render,go,back,tab,openSheet,closeSheet,toast,esc,fmt,icon,button,body,cloud});
   const ui=mountCommunity({SCREENS,AFTER,A,read,persist,render,go,back,tab,openSheet,closeSheet,toast,esc,fmt,icon,button,body,dayName,cloud,social});
   mountChat({SCREENS,AFTER,A,read,persist,render,go,back,openSheet,closeSheet,toast,esc,fmt,icon,button,social,ui,templates});
+  const recovery=mountRecovery({SCREENS,A,read,persist,render,go,back,toast,fmt,icon,button,body,dayName});
+  const imported=mountImport({SCREENS,AFTER,A,read,persist,render,go,back,openSheet,closeSheet,toast,esc,fmt,icon,button,body,dayName,clock});
+  mountAlerts({SCREENS,AFTER,A,render,go,openSheet,toast,esc,icon,button,body,cloud});
   mountRecap({SCREENS,AFTER,A,read,render,go,back,body,icon,button,esc,fmt,toast});
 
   function dates() {
     return G.week(selectedDay()).map((key,i)=>({...G.entry(read(),key),short:weekdays[i]}));
   }
   function weekly(items,active) {
-    const count=items.filter(item=>item.done).length;
+    const count=items.filter(item=>item.done || item.activity).length;
     const title=items.some(d=>d.today)?'Sua semana':active.date.toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
     return `<div class="week-nav"><h2>${title}</h2>
       <button aria-label="Calendário" data-act="calendar">${icon('calendario')}</button>
@@ -78,7 +81,12 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
       <div class="week-meter"><i style="width:${count/7*100}%"></i></div>
       <p>${count===1?'1 dia de treino':count+' dias de treino'} nesta semana</p>`;
   }
+  // Uma atividade importada aparece junto do treino planejado, sem tomar o lugar dele.
   function dayContent(item) {
+    const {activity}=item;
+    return dayPlan(item)+(activity?`<button class="nf-entry" data-act="details" data-id="${esc(activity.id)}"><span>${esc(activity.title)}<small>${esc(imported.describe(activity))} · ${esc(activity.from?.app || '')}</small></span>${I.chev()}</button>`:'');
+  }
+  function dayPlan(item) {
     const {done,date,today,plan,key,partial,status,remaining}=item;
     const r=read().run;
     const edit=row('goMontar','lista',plan?'Ver e editar treino':'Montar treino');
@@ -88,14 +96,14 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
       <p>${clock(W.duration(r,Date.now()))} · ${r.log.length} de ${total(r.plan)} séries</p>
       ${button('resume','Retomar treino')+button('pause','Ver opções do treino','linklike')}</div>${edit}`;
     if (done) return `${photo(1)}<strong>Concluído · ${dayName(date)}</strong><h1>${esc(done.title)}</h1>
-      <p>${clock(done.durationMs)} · ${done.log.length} séries</p>${details(done)}
+      <p>${done.log.length?`${clock(done.durationMs)} · ${done.log.length} séries`:esc(imported.describe(done))}</p>${details(done)}
       ${today?(plan?button('start','Iniciar outro treino','linklike'):'')+edit:''}`;
     const previous=key<G.today();
     const exercises=plan?.ex || [];
     return `${today?photo(9):''}<strong>${dayName(date)} · ${status}</strong>
       <h1>${esc(plan?.t || partial?.title || 'Sem treino agendado')}</h1>
       ${plan?`<p>${exercises.length} exercício${exercises.length===1?'':'s'} · ${total(exercises)} séries</p>`:''}
-      ${!today?exercises.map((e,i)=>`<div class="nf-entry"><span>${esc(e.n)}${read().moved[key]?.[i]?`<small>Reagendado para ${dayName(G.date(read().moved[key][i]))}</small>`:''}</span>${e.sets} × ${e.reps}</div>`).join(''):''}
+      ${!today?exercises.map((e,i)=>`<div class="nf-entry"><span>${esc(e.n)}${read().moved[key]?.[i]?`<small>Reagendado para ${dayName(G.date(read().moved[key][i]))}</small>`:''}</span>${G.volume(e)}</div>`).join(''):''}
       ${today && plan?button('start',icon('iniciar',19)+' Iniciar treino'):''}
       ${today && !plan && !partial?'<p>Comece com um modelo pronto ou escolha seus exercícios.</p>'+button('savedPlans','Usar um treino pronto'):''}
       ${partial?details(partial):''}
@@ -104,7 +112,7 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
   SCREENS.treino = () => {
     const days=dates();
     const active=days.find(d=>d.key===selectedDay()) || days[0];
-    return body(bar+weekly(days,active)+dayContent(active)+(active.today?'':button('today','Voltar para hoje','linklike'))+
+    return body(bar+weekly(days,active)+dayContent(active)+(active.today?recovery.card():button('today','Voltar para hoje','linklike'))+
       row('history','progresso','Histórico de treinos'),'with-tabs home');
   };
   SCREENS.trilha = () => {
@@ -135,13 +143,14 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
       data-act="step" data-key="${key}" data-change="${step*dir}">${symbol}</button>`;
     return `<div class="nf-step"><p>${title}</p><div>${change(-1,'−')}<b>${fmt(value)}</b>${change(1,'+')}</div></div>`;
   }
+  const measure = item => ({s:'Segundos',min:'Minutos'})[item.unit] || 'Repetições';
   SCREENS.ativo = () => {
     const r=getRun(), ex=r.plan[r.i], previous=last(r.log);
     return body(`${runTop(r.title)}
       <div class="nf-between"><strong>Exercício ${r.i+1} de ${r.plan.length}</strong><b id="clock">${clock(W.duration(r,Date.now()))}</b></div>
       <div class="pieces">${r.plan.map((p,i)=>`<i style="--progress:${i<r.i?100:i===r.i?(r.set-1)/p.sets*100:0}%"></i>`).join('')}</div>
-      <h1>${esc(ex.n)}</h1><p>Série ${r.set} de ${ex.sets} · ${esc(ex.eq)}</p>
-      ${r.track ? stepper('kg','Carga em kg',r.kg,2.5)+stepper('reps','Repetições',r.reps,1)
+      <h1>${esc(ex.n)}</h1><div class="nf-between ex-info"><p>Série ${r.set} de ${ex.sets} · ${esc(ex.eq)}</p>${Library.find(ex.n)?`<button class="linklike" data-act="demo" data-name="${esc(ex.n)}">Como fazer</button>`:''}</div>
+      ${r.track ? (ex.unit?'':stepper('kg','Carga em kg',r.kg,2.5))+stepper('reps',measure(ex),r.reps,ex.unit==='s'?5:1)
         : '<p class="resume">Registro de cargas e repetições desligado. Confirme cada série ao terminar.</p>'}
       ${previous && r.track ? `<button class="correction" data-act="correct" data-index="${r.log.length-1}">
         <span>✓ ${esc(previous.n)} · série ${previous.set}<small>${label(previous)}</small></span>Corrigir</button>`:''}
@@ -167,7 +176,12 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
       if(elapsed) elapsed.textContent=clock(W.duration(run,now));
       if(timer) {
         const left=W.rest(run,now);
-        if(!left) {clearInterval(interval);screen('ativo');return;}
+        if(!left) {
+          clearInterval(interval);
+          Alerts.restEnd(`${run.plan[run.i].n} · série ${run.set}`);
+          screen('ativo');
+          return;
+        }
         timer.style.setProperty('--left',left/run.restTotal*360+'deg');
         document.getElementById('remaining').textContent=clock(left*1000);
       }
@@ -177,17 +191,19 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
     const count = new Set(session.log.map(s=>s.i)).size;
     return `<strong>${dayName(dateOf(session))} · ${session.partial?'Parcial':'Concluído'}</strong>
       <h1>${esc(session.title)}</h1><div class="nf-stats">
-      <span>${clock(session.durationMs)}<small>Duração</small></span><span>${count}<small>Exercícios</small></span>
-      <span>${session.log.length}<small>Séries</small></span></div>`;
+      <span>${session.durationMs?clock(session.durationMs):'–'}<small>Duração</small></span>${session.log.length?`<span>${count}<small>Exercícios</small></span>
+      <span>${session.log.length}<small>Séries</small></span>`:''}</div>${imported.info(session)}`;
   }
   SCREENS.resumo = () => body(`<header class="nf-bar">${brand}<button data-act="back">Fechar</button></header>
     ${photo(1)}${summary(viewed)}<p>Só você vê este registro.</p>
-    ${read().parts.comu && !viewed.partial?button('soShareWorkout','Compartilhar resumo','sec').replace('data-act',`data-id="${esc(viewed.id)}" data-act`):''}
-    ${button('review','Revisar séries','bottom')}${button('today','Voltar ao treino','linklike')}`,'stack');
+    ${read().parts.comu && !viewed.partial && viewed.log.length?button('soShareWorkout','Compartilhar resumo','sec').replace('data-act',`data-id="${esc(viewed.id)}" data-act`):''}
+    ${viewed.log.length?button('review','Revisar séries','bottom'):''}${button('today','Voltar ao treino',viewed.log.length?'linklike':'bottom')}
+    ${viewed.from?button('importRemove','Apagar este registro','linklike').replace('data-act',`data-id="${esc(viewed.id)}" data-act`):''}`,'stack');
   SCREENS.historico = () => body(`${header('Histórico','Treinos neste dispositivo')}
     ${read().sessions.map(record=>`<button class="nf-entry" data-act="details" data-id="${esc(record.id)}">
-      <span>${esc(record.title)}<small>${dateOf(record).toLocaleDateString('pt-BR')} · ${record.partial?'Parcial':'Concluído'}</small>
-      </span>${clock(record.durationMs)} ${I.chev()}</button>`).join('') || '<p>Seu primeiro treino salvo aparecerá aqui.</p>'}`);
+      <span>${esc(record.title)}<small>${dateOf(record).toLocaleDateString('pt-BR')} · ${record.partial?'Parcial':record.from?esc(record.from.app):'Concluído'}</small>
+      </span>${record.durationMs?clock(record.durationMs):''} ${I.chev()}</button>`).join('') || '<p>Seu primeiro treino salvo aparecerá aqui.</p>'}
+    ${row('importer','enviar','Importar treinos')}`);
   SCREENS.series = () => body(`${header('Revisar séries',dateOf(viewed).toLocaleDateString('pt-BR'))}
     ${viewed.log.map((s,i)=>`${i===0 || viewed.log[i-1].i!==s.i ? `<h2>${esc(s.n)}</h2>`:''}
       <div class="nf-entry"><span>Série ${s.set}</span>${label(s)}
@@ -248,14 +264,14 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
         el.parentElement.querySelector('b').textContent=fmt(value);
       }
     },
-    complete:()=>finish(W.complete(read(),Date.now())),
+    complete:()=>{Alerts.unlock();finish(W.complete(read(),Date.now()));},
     rest:el=>{if(update(W.adjustRest(getRun(),Number(el.dataset.change),Date.now())))running();},
     skip:()=>{if(update(W.adjustRest(getRun(),0,Date.now())))running();},
     pause:()=>{if(update(W.pause(getRun(),Date.now())))screen('pausado');},
     cancel:()=>screen('pausado'),
     confirmPartial:()=>go('pausado',{mode:'partial'},{replace:true}),
     confirmDiscard:()=>go('pausado',{mode:'discard'},{replace:true}),
-    resume:()=>{if(update(W.resume(getRun(),Date.now())))running();},
+    resume:()=>{Alerts.unlock();if(update(W.resume(getRun(),Date.now())))running();},
     discard:()=>{if(update(null)) A.today();},
     partial:()=>finish(W.partial(read(),Date.now())),
     correct:el=>{
@@ -263,16 +279,16 @@ function mountTraining({SCREENS, AFTER, A, I, esc, fmt, header, go, tab, back, o
       const record=el.closest('.active-run') ? getRun() : viewed;
       const item=record.log[editing];
       openSheet(`<h2>Corrigir série ${item.set}</h2><p>${esc(item.n)}</p>
-        <label class="nf-field">Carga em kg<input inputmode="decimal" id="kg" value="${fmt(item.kg).replaceAll('.','')}"></label>
-        <label class="nf-field">Repetições<input inputmode="numeric" id="reps" value="${item.reps}"></label>
-        ${button('applyEdit','Salvar correção')}`,sheet=>sheet.querySelector('#kg').focus());
+        ${item.unit?'':`<label class="nf-field">Carga em kg<input inputmode="decimal" id="kg" value="${fmt(item.kg ?? 0).replaceAll('.','')}"></label>`}
+        <label class="nf-field">${measure(item)}<input inputmode="numeric" id="reps" value="${item.reps ?? ''}"></label>
+        ${button('applyEdit','Salvar correção')}`,sheet=>sheet.querySelector('input').focus());
     },
     applyEdit:()=>{
-      const field=id=>document.getElementById(id).value.trim().replace(',','.');
+      const field=id=>(document.getElementById(id)?.value ?? '0').trim().replace(',','.');
       const weight=field('kg'), reps=field('reps');
       if(!/^\d+(\.\d{1,3})?$/.test(weight) || !/^\d+$/.test(reps) || Number(reps)<1 ||
           !Number.isSafeInteger(Number(reps)) || !Number.isFinite(Number(weight)))
-        return toast('Confira a carga e use repetições inteiras acima de zero.');
+        return toast('Confira os valores e use números inteiros acima de zero.');
       const active=!!document.querySelector('.active-run');
       const result=W.correct(active?getRun():viewed,editing,Number(weight),Number(reps));
       if(active) {
